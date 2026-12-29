@@ -2,3 +2,4 @@ build.py
 tpl.html
 apps.json
 .DS_Store
+demo/tools/

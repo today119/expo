@@ -4939,6 +4939,7 @@ function sunoUrl(text){                                   // 붙여 넣은 글�
 function sunoEmbed(m){ return 'https://suno.com/embed/'+(m.suno || '')+'/'; }
 function showSuno(m, label){
   closeSuno();
+  var _vg=document.getElementById('v-game'); if(_vg && !_vg.classList.contains('on')) return;
   if(!m || !m.link) return;
   var d = document.createElement('div'); d.id = 'sunoBox';
   d.innerHTML = '<div class="sh"><span>🎵 '+esc(label||'응원가')+' <small>▶ 를 눌러 재생</small></span><button id="sunoX">✕ 닫기</button></div>'+
@@ -5140,7 +5141,7 @@ function speakWeb(text, done){
     speechSynthesis.cancel();
     var u = new SpeechSynthesisUtterance(text);
     u.lang = 'ko-KR'; var v = pickVoice(); if(v) u.voice = v;
-    if(!v && !SONG._voiceWarn){ SONG._voiceWarn = 1; logErr('tts: no ko voice', '', 'speakWeb'); toast('이 기기에 한국어 음성이 없어요 — 구글 음성 키를 넣으면 소개가 나와요'); }
+    if(!v && !SONG._voiceWarn){ SONG._voiceWarn = 1; logErr('tts: no ko voice', '', 'speakWeb');  }
     u.rate = 1.08; u.pitch = 1.08; u.volume = 1;
     u.onend = fin; u.onerror = fin;
     SONG.speaking = true; songBar();
@@ -5584,5 +5585,5 @@ if(_fromLink) toast('설정을 불러왔습니다 — 이제 앱 주소로 바�
 openOutsideKakao();
 window.addEventListener('online', function(){ if(!S.cfg.fb) setNet(false,'로컬 저장'); });
 </script>
-</body>
+<script>document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.nav,[data-v]');if(b&&b.dataset.v&&b.dataset.v!=='game'&&typeof closeSuno==='function'){try{closeSuno()}catch(_){}}},true);</script></body>
 </html>

@@ -1,0 +1,764 @@
+<!doctype html><html lang="ko"><head><script src="wbshim.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#111">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3"><link rel="icon" type="image/png" href="icon-512.png?v=3"><meta name="apple-mobile-web-app-title" content="위밴드"><title>새로 그린 악보 · 모두의 밴드</title>
+<style>
+:root{--bg:#fff;--fg:#111}
+body{margin:0;touch-action:manipulation;overflow-x:hidden;font-family:-apple-system,system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+/* 도구 막대(10/27 «어도비·파이널컷 같은 소프트웨어 느낌 — 악보 창과 메뉴 창 기능이 명확하고 선이 깔끔하게»):
+   흑연색 막대 한 줄(좁으면 두 줄) — [밴드·곡·파트] [⏮ ▶ 위치판 템포] [개인/합주 소리 원곡 녹화 넣기], 아래 얇은 상태줄 */
+#bar{position:fixed;left:0;right:0;top:0;background:#1b1b1d;color:#e8e8ea;padding:calc(8px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));z-index:9;display:flex;flex-direction:column;transition:transform .28s cubic-bezier(.2,.8,.2,1);border-bottom:1px solid #000;box-shadow:inset 0 -1px 0 #ffffff0f,0 6px 18px #0000002e;font-family:-apple-system,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+.tb{display:flex;flex-wrap:wrap;align-items:center;gap:8px 6px}.tb .fx{flex:1 1 4px}.tb .br{display:none;flex-basis:100%;height:0}.vsep{width:1px;height:22px;background:#3a3a3e;margin:0 2px}
+#bar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#bar .ib{height:38px;min-width:38px;padding:0 9px;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:transparent;border:1px solid transparent;border-radius:9px;color:#d8d8dc;font:600 13px -apple-system,system-ui,sans-serif;transition:background .12s,transform .12s}
+#bar .ib:active,#md button:active{background:#333336;transform:scale(.95)}#bar .ib.on{background:#5EC4BE1f;color:#5EC4BE;border-color:#5EC4BE55}#rec.on{color:#FF3B47!important;background:#FF3B471f!important;border-color:#FF3B4766!important}
+#rm{max-width:190px;color:#f2f2f4!important}#rm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:700}
+#p{width:44px;height:44px;border-radius:50%;background:#f2f2f4;color:#111;border:0;display:inline-flex;align-items:center;justify-content:center;transition:transform .12s,background .15s;box-shadow:0 1px 0 #fff3 inset}#p:active{transform:scale(.92)}#p svg{fill:currentColor;stroke:none;width:19px;height:19px}#p.on{background:#5EC4BE;color:#08201e}
+#sg,#pt{-webkit-appearance:none;appearance:none;height:38px;max-width:44vw;background:#2a2a2d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23aaa' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 10px center/10px;border:1px solid #3a3a3e;border-radius:9px;color:#f2f2f4;font:700 15px -apple-system,system-ui,sans-serif;padding:0 28px 0 11px}#pt:empty{display:none}
+.lcd{height:38px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;background:#0c0c0d;border:1px solid #333;border-radius:9px;font:600 15px ui-monospace,SFMono-Regular,Menlo,monospace;color:#5EC4BE;font-variant-numeric:tabular-nums;white-space:nowrap}.lcd small{color:#6e6e74;font:600 11px -apple-system,sans-serif}.lcd i{width:1px;height:18px;background:#333}
+#zmg b{font:700 13px ui-monospace,monospace;min-width:44px;text-align:center;color:#e4e4e7}#zmg .ib{font-size:15px!important;font-weight:800!important}#zmg .ib small{font-size:12px;margin-left:1px}#zmg .ib:disabled{opacity:.3}.tempo{display:inline-flex;align-items:center;height:38px;border:1px solid #3a3a3e;border-radius:9px;background:#2a2a2d}.tempo .ib{height:36px!important;min-width:34px!important;font-size:20px!important;font-weight:400!important}#sp{font:600 14px ui-monospace,SFMono-Regular,Menlo,monospace;min-width:44px;text-align:center;color:#f2f2f4}
+#md{display:inline-flex;border:1px solid #3a3a3e;border-radius:9px;overflow:hidden;background:#2a2a2d;height:38px}#md[hidden]{display:none}#md button{background:transparent;border:0;color:#9a9aa0;padding:0 11px;display:inline-flex;align-items:center;gap:5px;font:700 13px -apple-system,sans-serif}#md button.on{background:#5EC4BE;color:#08201e}
+#bx{display:none!important}#rbox input{height:34px}#rgo{height:34px;border:0;border-radius:8px;background:#5EC4BE;color:#08201e;font-weight:800;padding:0 10px;margin-left:4px}
+#foot{position:relative;height:24px;display:flex;align-items:center}#st{font:600 12px -apple-system,sans-serif;color:#8e8e93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(50% - 40px)}
+#grip{position:absolute;left:50%;top:0;transform:translateX(-50%);display:flex;justify-content:center;padding:8px 34px 10px;touch-action:none;cursor:grab}#grip span{width:44px;height:5px;border-radius:3px;background:#4a4a4e}
+@media(max-width:760px){.tb .br{display:block}#rm,#sg,#pt{order:1}.tb .fx:first-of-type{order:2}#md{order:3}.tb .br{order:4}#h,#p,.tempo,.lcd{order:5}.tb .fx2{order:6}#mt,#ytb,#rec,#rbox,.vsep,#hideb{order:7}}
+@media(max-width:560px){#bar .ib span,#md button span{display:none}.lcd,#bar #hideb,.vsep{display:none}#rm{max-width:40px}#sg{max-width:40vw}#pt{max-width:30vw}#bar .ib{padding:0 6px}.tb{gap:8px 4px}#md button{padding:0 9px}.tb:has(#md:not([hidden])) #sg{max-width:30vw}.tb:has(#md:not([hidden])) #pt{max-width:25vw}#sg,#pt{padding-right:24px;font-size:14px}} /* 폰: 넣기는 아래 손잡이 톡(또는 위로 밀기) */
+#bnl{position:absolute;left:0;top:0;pointer-events:none}#bnl b{position:absolute;transform:translateY(-100%);font:500 12px Georgia,serif;color:#c0392b;white-space:nowrap}#bnl i{font-style:normal;font-size:11px;margin-left:1px;color:#7c3aed}#bnl u{position:absolute;transform:translate(-4px,calc(-100% - 16px));text-decoration:none;font:900 15px system-ui,sans-serif;color:#fff;background:#dc2626;border-radius:6px;padding:1px 7px}
+#more{display:none!important}#mp{display:none}
+/* 폰 가로(낮은 화면): 도구 막대 한 줄 — 빠르기·소리·일정·원곡·녹화는 ⋯ 메뉴로(10/27 «폰 메뉴 정리 필요») */
+@media(max-height:500px){#bar{padding-top:calc(4px + env(safe-area-inset-top))}.tb{flex-wrap:nowrap;gap:5px}.tb>*{order:0!important}.tb .br,.tb .vsep{display:none!important}#bar.x2 .tb{flex-wrap:wrap;row-gap:6px}#bar.x2 #more{display:none!important}#bar.x2 .tb .fx2{flex-basis:100%;order:0}#bar.x2 #ytb{margin-left:auto}#bar.x2 #hideb{margin-left:10px;border-color:#3a3a3e}#bar.x2 #mt{margin-left:-7px}
+ #bar .ib{height:34px;min-width:34px;padding:0 7px}#rm span,#md button span{display:none}#md{height:34px}#md button{padding:0 10px}#p{width:38px;height:38px}
+ .lcd{height:34px;padding:0 8px;font-size:14px}#ltt{display:none}#sg{max-width:170px}#pt{max-width:120px}#sg,#pt{height:34px}
+ #more{display:inline-flex!important}#foot{height:16px}#grip{padding:3px 34px 6px}
+ #mp{position:absolute;top:calc(100% + 6px);right:max(8px,env(safe-area-inset-right));background:#1b1b1d;border:1px solid #333;border-radius:12px;padding:8px;flex-direction:column;align-items:stretch;gap:6px;box-shadow:0 10px 30px #0008;z-index:11}
+ #mp.on{display:flex}#tab{padding-bottom:10px}#tab span{width:auto;height:auto;padding:5px 16px 7px;border-radius:0 0 12px 12px;background:#1b1b1d;color:#e8e8ea;font:700 13px/1.3 -apple-system,sans-serif;box-shadow:0 2px 8px #0006}#tab span:after{content:'▾ 메뉴'}#mp .ib{justify-content:flex-start;height:40px}#mp .ib span{display:inline!important}#mp .tempo{justify-content:space-between}}
+#bar.hide{transform:translateY(calc(-100% - 12px))}#barsp{height:var(--bh,100px);transition:height .28s cubic-bezier(.2,.8,.2,1)}body.bh #barsp{height:0}
+#tab{position:fixed;top:0;left:50%;transform:translate(-50%,-100%);z-index:9;background:transparent;border:0;padding:calc(6px + env(safe-area-inset-top)) 44px 16px;transition:transform .28s,opacity .2s;touch-action:none;opacity:.85}#tab span{display:block;width:64px;height:7px;border-radius:4px;background:#333;box-shadow:0 0 0 2px #fffb,0 2px 6px #0005}body.bh #tab{transform:translate(-50%,0)}#tab.drag{opacity:0}
+#at{padding:0 6px}
+#yt{display:none;background:#000;position:sticky;top:var(--bt,100px);z-index:8}#yt.on{display:flex;gap:8px;align-items:center;padding:6px;flex-wrap:wrap}
+#ytbox{width:min(320px,45vw);aspect-ratio:16/9}#ytbox iframe{width:100%;height:100%}
+#ytc{color:#fff;font-size:14px;display:flex;flex-direction:column;gap:6px}#ytc button{font-size:15px;padding:6px 10px;border:0;border-radius:8px;background:#333;color:#fff}
+#ytc .tap{background:#2563eb;font-size:16px}#ytc small{opacity:.75}@media(max-height:500px){#ytbox{width:190px}#ytc small{display:none}}
+#rbox input{width:96px;font-size:16px;padding:6px 8px;border-radius:8px;border:0}
+#camBox{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));width:min(34vw,360px);aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;z-index:20;box-shadow:0 6px 20px #0006;display:none}
+#camBox video{width:100%;height:100%;object-fit:cover}#camBox video.mirror{transform:scaleX(-1)}
+#camBox b{position:absolute;left:8px;top:6px;background:#dc2626;color:#fff;font:800 14px ui-monospace,monospace;padding:2px 8px;border-radius:6px}
+#camBox .cb{position:absolute;bottom:6px;border:0;border-radius:8px;padding:6px 10px;font:700 14px sans-serif;color:#fff;background:#0008}
+#rec.on{background:#dc2626}#saveRec{background:#16a34a!important}
+#spl{position:fixed;inset:0;background:radial-gradient(120% 80% at 50% 42%,#5a1683 0%,#3B0A57 60%,#2a0640 100%);z-index:100000;color:#fff;font-family:-apple-system,"Apple SD Gothic Neo","Helvetica Neue",sans-serif;overflow:hidden}
+#spl .stg{position:absolute;left:50%;top:44%;width:0;height:0}
+#spl .ln{position:absolute;left:0;top:0;transform:translate(-50%,-50%);white-space:nowrap;display:flex}
+#spl .ln span{display:inline-block;opacity:0}
+#spl .en{font:900 min(15vw,96px)/1 Pretendard,-apple-system,"Helvetica Neue",sans-serif;letter-spacing:-.03em}
+#spl .en .x{position:absolute;left:0;top:0;display:flex;opacity:1}
+#spl .ko{clip-path:inset(0 100% 0 0);-webkit-clip-path:inset(0 100% 0 0);font:900 min(15vw,96px)/1 Pretendard,"Apple SD Gothic Neo",-apple-system,sans-serif;letter-spacing:-.02em}
+#spl .em{position:absolute;left:0;top:min(18vw,110px);transform:translateX(-50%);display:flex;gap:min(4vw,24px);font-size:min(9vw,52px)}
+#spl .em i{font-style:normal;opacity:0;display:inline-block}
+#spl .pp{position:absolute;left:0;top:0;width:12px;height:12px;margin:-6px;border-radius:50%;pointer-events:none}
+#spl small{position:absolute;left:0;right:0;text-align:center;bottom:40px;opacity:.5;font-weight:600}
+#home{position:fixed;inset:0;background:#3B0A57ee;z-index:99999;display:none;align-items:center;justify-content:center;padding:16px;font-family:-apple-system,sans-serif}#home.on{display:flex}
+#home .card{background:#fff;color:#1e1030;border-radius:22px;padding:22px;width:min(440px,100%);max-height:90vh;overflow:auto;box-shadow:0 20px 50px #0007}
+#home h2{margin:0 0 4px;font-size:24px}#home p{margin:6px 0;color:#5b4a6b;font-size:15px}
+#home button{display:block;width:100%;margin-top:10px;font:800 18px -apple-system,sans-serif;padding:14px;border:0;border-radius:14px;background:#efe7f6;color:#3B0A57}
+#home button.pri{background:#3B0A57;color:#fff}#home button.sm{font-size:15px;padding:10px;background:none;color:#7a6890}
+#home input,#home select{width:100%;box-sizing:border-box;font-size:18px;padding:12px;margin-top:8px;border:2px solid #e4d8ef;border-radius:12px;background:#fff;color:#1e1030}
+#home .mem{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}#home .mem span{background:#f4eefa;border-radius:999px;padding:6px 12px;font-weight:700;font-size:15px}#home .mem span.on::before{content:'● ';color:#16a34a}
+#home .code{font:900 34px ui-monospace,monospace;letter-spacing:.2em;color:#3B0A57}
+.at-cursor-bar{background:#fde68a55}.at-cursor-beat{background:#dc2626;width:3px}
+.at-highlight *{fill:#dc2626;stroke:#dc2626}
+#tpw,#vw{position:fixed;z-index:9999;left:50%;top:84px;transform:translateX(-50%);width:min(330px,92vw);background:#18181b;color:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 10px 40px #0008;font-size:15px}#tpw .arh{display:flex;align-items:center}#tpw .arh .arx{background:none;border:0;color:#a1a1aa;font-size:20px;padding:2px 6px}#tpw .tpk{margin:6px 0 10px;color:#d4d4d8}#tpw .tpr{display:flex;align-items:center;gap:10px}#tpw .tpr span{flex:1;text-align:center;font:800 22px ui-monospace,monospace}#tpw button{background:#3f3f46;color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:800;font-size:15px}#tpw .tp0{width:100%;margin:10px 0 6px;background:none;border:1px solid #52525b}#tpw small{color:#a1a1aa;font-size:12px;line-height:1.5;display:block}
+#vw .arh{display:flex;align-items:center}#vw .arx{background:none;border:0;color:#a1a1aa;font-size:20px;padding:2px 6px}#vw label{display:flex;align-items:center;gap:10px;margin:12px 0 0;font-size:14px}#vw label span{width:64px}#vw label b{width:44px;text-align:right;font:700 14px ui-monospace,monospace}#vw input[type=range]{flex:1;accent-color:#fff;height:28px}#vw .vm{width:100%;margin:14px 0 4px;background:#3f3f46;color:#fff;border:0;border-radius:10px;padding:10px;font-weight:800;font-size:15px}#vw .vm.on{background:#FF3B47}#vw small{color:#a1a1aa;font-size:12px;display:block;margin-top:6px}
+#tp.on,#arb.on{color:#5EC4BE}#arw{position:fixed;z-index:9999;left:50%;bottom:0;transform:translateX(-50%);width:min(620px,100vw);max-height:78vh;overflow:auto;background:#18181b;color:#fff;border-radius:18px 18px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px #0008;font-size:15px}#arw .arh{display:flex;align-items:center;gap:8px}#arw .arh small{color:#a1a1aa;flex:1}#arw .arx{background:none;border:0;color:#a1a1aa;font-size:18px}#arw .arl{margin:12px 0 6px;font-weight:800;color:#d4d4d8}#arw .arl small{color:#71717a;font-weight:600}#arw .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#arw .chips i{color:#71717a;font-style:normal}#arw .c{background:#3f3f46;border-radius:8px;padding:6px 10px;font-weight:800;color:#fff;border:0;font-size:15px}#arw .c small{color:#a1a1aa;font-weight:600}#arw .c.on{background:#dc2626}#arw button{font-family:inherit}#arw .w{width:100%;margin-top:10px;background:#27272a;color:#fff;border:1px dashed #52525b;border-radius:10px;padding:10px;font-weight:800}#arw .selb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px;background:#27272a;border-radius:10px;padding:8px}#arw .selb button,#arw .pal button,#arn .pal button,#arw .arb2 button,#arn .arb2 button{background:#3f3f46;color:#fff;border:0;border-radius:8px;padding:8px 11px;font-weight:800;font-size:14px}#arw .selb .on{background:#5EC4BE;color:#000}.dl{color:#f87171!important}#arw .hint{display:block;margin-top:8px;color:#71717a}#arw .pal,#arn .pal{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}#arw .arb2,#arn .arb2{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}#arw .sv{background:#5EC4BE!important;color:#000!important;flex:1}#arm{position:fixed;z-index:9999;left:50%;top:10px;transform:translateX(-50%);background:#dc2626;color:#fff;border-radius:999px;padding:9px 10px 9px 16px;font-size:15px;box-shadow:0 6px 24px #0006;white-space:nowrap}#arm button.u{background:#fff3;color:#fff;margin-left:6px}#arm button{margin-left:10px;background:#fff;color:#dc2626;border:0;border-radius:999px;padding:5px 14px;font-weight:900}#arn{position:fixed;z-index:10000;left:50%;top:60px;transform:translateX(-50%);width:min(380px,94vw);background:#18181b;color:#fff;border-radius:16px;padding:14px;box-shadow:0 10px 40px #0008}#arn input{width:100%;margin-top:10px;padding:9px;border-radius:8px;border:1px solid #52525b;background:#27272a;color:#fff;font-size:15px;box-sizing:border-box}#arn button:disabled{opacity:.3}#arn .arlg{display:block;margin-top:10px;color:#a1a1aa;font-size:12.5px;line-height:1.5}
+.tb .br2{display:none}@media(min-width:761px) and (min-height:501px){.tb .br2{display:block;flex-basis:100%;height:0}.tb .br2~.ib,.tb .br2~.tempo{flex:1 1 0;justify-content:center}.tb .br2~.vsep{display:none}} /* 10/28 «2번째 줄 메뉴를 메뉴 바 너비만큼» */
+</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-subset.css">
+<script src="https://cdn.jsdelivr.net/npm/@coderline/alphatab@1.8.4/dist/alphaTab.min.js"></script></head><body>
+<div id="spl"><div class="stg">
+ <div class="ln en" id="sEn"><span style="color:#5EC4BE">W</span><span style="color:#5EC4BE">e</span><span class="pl">P</span><span class="pl">l</span><span class="pl">a</span><span class="pl">y</span></div>
+ <div class="ln ko" id="sKo"><span style="color:#5EC4BE">위</span><span style="color:#FF3B47">밴</span><span>드</span></div>
+ <div class="em" id="sEm"><i>🎸</i><i>🎹</i><i>🥁</i><i>🎸</i><i>🎤</i></div>
+</div><small>by WePlay</small></div>
+<div id="home"><div class="card" id="hc"></div></div>
+<script>// 로그인 전엔 악보 주소로 와도 위밴드 앱 로그인 화면부터(10/27 경로 정리). 옛 초대 링크(?b=코드)는 그 밴드 가입으로
+try{const g=k=>JSON.parse(localStorage.getItem('band_play_'+k));if(!g('gu')&&!g('guest')){const b=new URLSearchParams(location.search).get('b');location.replace('band.html#/'+(b&&/^\d{4}$/.test(b)?'join/'+b:''))}}catch(e){}</script>
+<script>
+// 🎬 켤 때 인트로(10/26 «위리처럼 WePlay → Band, 세션 악기·마이크 이모지 움직이게») — 곡 바꿀 때 페이지가 다시 열리니 한 번 본 창에선 생략, 탭하면 바로 넘김
+(()=>{const e=document.getElementById('spl');e.remove();return; // 인트로는 위밴드 앱(band.html) 켤 때 한 번만(10/27 경로 정리)
+ let seen=false;try{seen=sessionStorage.getItem('wb_spl')}catch(x){}
+ // 순서(10/26 «WePlay → WeBand 뿅 → 한글 위밴드, 모스처럼» / «모스보다 부자연스러워» → 모스처럼 글자 단위·같은 이징으로 다시)
+ //  ① WePlay 글자가 하나씩 올라옴 ② Play 가 한 글자씩 빠지고 Band 가 올라옴 + 작은 불꽃 ③ 악기 이모지
+ //  ④ 영문은 아래로 작아지며 부제가 되고, 가운데에 큰 「위밴드」 ⑤ 사라짐
+ if(seen||/[?&]nosplash/.test(location.search)||!e.animate){e.remove();return}try{sessionStorage.setItem('wb_spl',1)}catch(x){}
+ let gone=false;const end=(d=380)=>{if(gone)return;gone=true;e.animate([{opacity:1},{opacity:0}],{duration:d,fill:'forwards'}).onfinish=()=>e.remove()};
+ e.onclick=()=>end(180);
+ const ease='cubic-bezier(.2,.8,.2,1)',A=(el,kf,o)=>el.animate(kf,Object.assign({fill:'both',easing:ease},o));
+ const en=e.querySelector('#sEn'),ko=e.querySelector('#sKo'),em=e.querySelector('#sEm'),stg=e.querySelector('.stg');
+ const enS=[...en.children],koS=[...ko.children],emS=[...em.children];
+ // Band 글자를 Play 자리에 겹쳐 둔다
+ const band=document.createElement('span');band.className='x';band.style.left=enS[2].offsetLeft+'px';
+ band.innerHTML='<span style="color:#FF3B47">B</span><span style="color:#FF3B47">a</span><span>n</span><span>d</span>';en.appendChild(band);
+ const bS=[...band.children];
+ // Play→Band 로 폭이 바뀌니 줄 가운데를 맞춘다
+ const wP=enS.slice(2).reduce((a,x)=>a+x.offsetWidth,0),wB=bS.reduce((a,x)=>a+x.offsetWidth,0);en.style.width=(enS[0].offsetWidth+enS[1].offsetWidth+wP)+'px';
+ const up=[{opacity:0,transform:'translateY(18px)'},{opacity:1,transform:'none'}];
+ enS.forEach((x,i)=>A(x,up,{delay:150+i*70,duration:420}));
+ A(en,[{transform:'translate(-50%,-50%)'},{transform:`translate(calc(-50% - ${(wB-wP)/2}px),-50%)`}],{delay:1000,duration:380});
+ enS.slice(2).forEach((x,i)=>A(x,[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-22px)'}],{delay:950+i*50,duration:260}));
+ bS.forEach((x,i)=>A(x,[{opacity:0,transform:'translateY(26px) scale(.8)'},{opacity:1,transform:'translateY(-4px) scale(1.06)',offset:.7},{opacity:1,transform:'none'}],{delay:1080+i*60,duration:380}));  // 색종이 없이, 글자만 살짝 튀어 오름(10/26 «Band 는 이전 효과가 더 좋아»)
+ const C=['#5EC4BE','#FF3B47','#FFC53D','#fff','#c084fc'];
+ const burst=(at,n,r,y)=>setTimeout(()=>{for(let k=0;k<n;k++){const d=document.createElement('i'),a=Math.PI*2*k/n+Math.random()*.5,R=r*(.65+Math.random()*.5);
+  d.className='pp';d.style.background=C[k%C.length];d.style.top=y+'px';stg.appendChild(d);
+  d.animate([{transform:'translate(0,0) scale(.3)',opacity:0},{transform:`translate(${Math.cos(a)*R*.6}px,${Math.sin(a)*R*.6}px) scale(1)`,opacity:1,offset:.3},{transform:`translate(${Math.cos(a)*R}px,${Math.sin(a)*R+26}px) scale(.3)`,opacity:0}],{duration:900,easing:'cubic-bezier(.15,.7,.3,1)',fill:'forwards'}).onfinish=()=>d.remove()}},at);
+ emS.forEach((x,i)=>{A(x,[{opacity:0,transform:'translateY(20px) scale(.6)'},{opacity:1,transform:'none'}],{delay:1550+i*90,duration:380});
+  x.animate([{transform:'translateY(0) rotate(-6deg)'},{transform:'translateY(-8px) rotate(6deg)'}],{delay:1950+i*90,duration:520,direction:'alternate',iterations:Infinity,easing:'ease-in-out',composite:'add'})});
+ // ④ 위리처럼 빨간 띠가 쓸고 지나가며 영문 WeBand 를 닦아내고, 같은 크기의 한글 「위밴드」가 드러남(10/26 «영문 닦아내면서, 크기 맞춰서»)
+ setTimeout(()=>{const sr=stg.getBoundingClientRect(),rs=[enS[0],enS[1],...bS].map(x=>x.getBoundingClientRect());
+  const L=Math.min(...rs.map(r=>r.left)),R=Math.max(...rs.map(r=>r.right)),T=Math.min(...rs.map(r=>r.top)),B=Math.max(...rs.map(r=>r.bottom));
+  const kh=ko.getBoundingClientRect().height,sc=Math.min((B-T)*1.02/kh,(R-L)*1.05/ko.getBoundingClientRect().width); // 영문 글자 높이에 맞춤(너비에 맞추면 한글이 너무 커짐)
+  ko.style.fontSize=(parseFloat(getComputedStyle(ko).fontSize)*sc)+'px';ko.style.left=((L+R)/2-sr.left)+'px';ko.style.top=((T+B)/2-sr.top)+'px';
+  koS.forEach(x=>x.style.opacity=1);
+  const W=R-L+40,x0=L-20-sr.left,bar=document.createElement('i');bar.style.cssText=`position:absolute;top:${T-sr.top-12}px;left:${x0}px;width:10px;height:${B-T+24}px;background:#FF3B47;border-radius:3px`;stg.appendChild(bar);
+  const d=520,o={duration:d,easing:'cubic-bezier(.45,.05,.35,1)',fill:'forwards'};
+  // ★ 아이폰 사파리는 clip-path 애니메이션이 제대로 안 돼서 영문이 한글 뒤에 남았다(10/26) → 매 프레임 직접 그리고, 끝나면 영문은 숨김
+  const cp=(el,v)=>{el.style.clipPath=v;el.style.webkitClipPath=v},t0=performance.now(),ez=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+  const er=en.getBoundingClientRect(),kr=ko.getBoundingClientRect(),bx0=L-20+5;  // 띠 가운데(화면 좌표)를 기준으로 픽셀 단위로 자른다
+  (function f(now){const t=Math.min(1,(now-t0)/d),bx=bx0+ez(t)*W;bar.style.transform=`translateX(${ez(t)*W}px)`;cp(en,`inset(-30% -50% -30% ${bx-er.left}px)`);cp(ko,`inset(-30% ${Math.max(0,kr.right-bx)}px -30% -30%)`);
+   if(t<1)requestAnimationFrame(f);else{en.style.visibility='hidden';cp(ko,'none')}})(t0);
+  setTimeout(()=>bar.remove(),d+30);
+  A(em,[{opacity:1},{opacity:.0}],{delay:200,duration:400});
+},2500);
+ setTimeout(()=>end(),4200)})();
+</script><div id="bar"><div class="tb"><button id="rm" class="ib" title="밴드 홈"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>밴드</span></button><select id="sg"></select><select id="pt"></select><span class="fx"></span><span id="md" hidden><button id="mdS"><svg viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.5" height="6" rx="1.5"/><rect x="16.5" y="14" width="4.5" height="6" rx="1.5"/></svg><span>개인</span></button><button id="mdJ"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2 .6 3.5 2.4 3.5 5.5"/></svg><span>합주</span></button></span><i class="br"></i><button id="h" class="ib" title="처음으로"><svg viewBox="0 0 24 24"><path d="M6 5v14"/><path d="M19 5.5v13L9 12z" fill="currentColor"/></svg></button><button id="p" title="재생"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg></button><span class="lcd" title="지금 마디 · 시간"><b id="lbar">1</b><small id="lbn">/ –</small><i></i><b id="ltm">0:00</b><small id="ltt"></small></span><span class="tempo" title="빠르기"><button id="dn" class="ib">−</button><b id="sp">100%</b><button id="up" class="ib">+</button></span><span class="fx fx2"></span><button id="mt" class="ib" title="소리"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg><span>소리</span></button><button id="cm" class="ib" title="재생바 움직임"></button><span class="br2"></span><span id="zmg" class="tempo" title="보기 크기"><button id="zo" class="ib" title="작게 — 한 줄에 더 많이">가<small>−</small></button><b id="zl"></b><button id="zi" class="ib" title="크게 — 한 줄에 더 적게">가<small>＋</small></button></span><button id="tp" class="ib" title="조옮김"></button><button id="arb" class="ib" title="진행표 — 섹션 순서 반복·삭제"></button><button id="ex" class="ib" title="도돌이 펼치기"></button><button id="mr" class="ib" title="반주"></button><button id="ytb" class="ib" title="원곡"><svg viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="3"/><path d="M10 9.3v5.4l4.8-2.7z" fill="currentColor"/></svg><span>원곡</span></button><button id="rec" class="ib" title="녹화"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.2" fill="#FF3B47" stroke="none"/></svg><span>녹화</span></button><button id="bx" hidden>나가기</button><span id="rbox" hidden><input id="rcode" inputmode="numeric" maxlength="4" placeholder="코드 4자리"><button id="rgo">들어가기</button></span><span class="vsep"></span><button id="more" class="ib" title="내리기 — 메뉴 두 줄로"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><button id="hideb" class="ib" title="메뉴 넣기"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button></div><div id="mp"></div><div id="foot"><span id="st">불러오는 중…</span><div id="grip"><span></span></div></div></div><div id="barsp"></div><button id="tab" aria-label="메뉴 꺼내기"><span></span></button>
+<div id="yt"><div id="ytbox"><div id="ytp"></div></div><div id="ytc">
+ <button class="tap" id="tap">🎯 지금이 <b id="mk">16</b>마디 첫 박!</button>
+ <div><button id="o1">◀ 0.05초</button> <button id="o2">0.05초 ▶</button></div><small id="yinfo">원곡을 틀고, 기타가 들어오는 순간 🎯를 누르면 악보가 원곡에 맞춰져요</small></div></div>
+<div id="at"></div>
+<script>
+// 새로 그린 악보(alphaTex) — 음표 하나하나에 박자가 들어 있어 커서가 정확히 따라감(10/25 사용자 «너가 악보를 새로 그리는 게 정확하겠다»)
+// 구매 악보를 옮긴 것이라 저장소엔 넣지 않고 방 악보함(band_play_lib/{키}/tex)에서 읽는다
+const q=new URLSearchParams(location.search),$=id=>document.getElementById(id);
+// 도구 막대 아이콘(선 아이콘 + 짧은 글자) — 버튼 글자 바꿀 땐 BL(버튼, 아이콘, 글자)
+const IC={play:'<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>',pause:'<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4.2" height="14" rx="1"/><rect x="13.8" y="5" width="4.2" height="14" rx="1"/></svg>',
+ spk:'<svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg>',mute:'<svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>',
+ rec:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.2" fill="#FF3B47" stroke="none"/></svg>',stop:'<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>',
+ save:'<svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4.5 15.5v3a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-3"/></svg>',back:'<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
+ mr:'<svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>',unroll:'<svg viewBox="0 0 24 24"><path d="M4 5h16M4 10h16M4 15h10"/><path d="M17 13v7M14 17l3 3 3-3"/></svg>',rpt:'<svg viewBox="0 0 24 24"><path d="M5 11V9a3 3 0 0 1 3-3h11"/><path d="M16 3l3 3-3 3"/><path d="M19 13v2a3 3 0 0 1-3 3H5"/><path d="M8 21l-3-3 3-3"/></svg>',
+ even:'<svg viewBox="0 0 24 24"><path d="M3 12h15"/><path d="M15 8l4 4-4 4"/><path d="M3 7v10"/></svg>',note:'<svg viewBox="0 0 24 24"><path d="M3 17h4v-5h5V7h5V3"/><circle cx="18.5" cy="18" r="2.5"/><path d="M21 18V9"/></svg>',
+ key:'<svg viewBox="0 0 24 24"><path d="M7 20V8l-3 3M7 8l3 3"/><path d="M17 4v12l-3-3M17 16l3-3"/></svg>',
+ arr:'<svg viewBox="0 0 24 24"><rect x="2.5" y="9" width="5" height="6" rx="1"/><rect x="9.5" y="9" width="5" height="6" rx="1"/><rect x="16.5" y="9" width="5" height="6" rx="1"/></svg>',
+ bars:'<svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="1.5"/><path d="M7.25 6v12M12 6v12M16.75 6v12"/></svg>'};
+window.IC=IC;const BL=window.BL=(id,ic,t)=>{const b=$(id);if(b)b.innerHTML=IC[ic]+(t?'<span>'+t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c])+'</span>':'')};
+// 한 주소로 여러 곡(10/25): 악보함 키·마지막 곡/파트를 기억해서 ?k 없이 at.html 만 열어도 됨
+{const g=k=>{try{return localStorage.getItem('at_'+k)}catch(e){return null}},p=(k,v)=>{try{localStorage.setItem('at_'+k,v)}catch(e){}};
+ if(!q.get('k'))q.set('k',g('k')||'cfinph2riiRuxxtqTv87VFIq'); // 처음 쓰는 기기(10/27 PC «악보를 못 찾았어요»)도 기본 악보함
+ if(q.get('k'))p('k',q.get('k'));
+ if(!q.get('s'))q.set('s',g('s')||'butterfly_g1');p('s',q.get('s'));
+ const part=q.get('s').split('_')[1];if(part)p('part',part);
+ if(location.search.slice(1)!==q.toString())history.replaceState(null,'','?'+q.toString())}
+// 아이폰: 무음 스위치가 켜져 있으면 웹오디오(악보 소리)가 안 남 → 오디오 세션을 «재생»으로 바꾸고, 첫 터치에 무음 오디오를 틀어 풀어 줌
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+// 11/10 «맥북 스피커 지지직» — 무음 반복은 아이폰 무음 스위치용이라 iOS에서만 튼다(PC·맥에선 소리 장치를 계속 붙잡을 이유 없음)
+let unl=false;const unlock=()=>{if(unl)return;unl=true;if(IOS)try{// ★ 길이 0초 파일을 반복하면 PC 크롬이 쉬지 않고 «끝→처음»을 돌아 화면이 굳음(10/27 «PC에서 버튼도 안 눌러지는 멈춤», 응답 최대 27초) → 1초짜리 진짜 무음
+ const n=8000,w=new DataView(new ArrayBuffer(44+n)),S=(o,t)=>[...t].forEach((c,i)=>w.setUint8(o+i,c.charCodeAt(0)));
+ S(0,'RIFF');w.setUint32(4,36+n,true);S(8,'WAVEfmt ');w.setUint32(16,16,true);w.setUint16(20,1,true);w.setUint16(22,1,true);w.setUint32(24,8000,true);w.setUint32(28,8000,true);w.setUint16(32,1,true);w.setUint16(34,8,true);S(36,'data');w.setUint32(40,n,true);for(let i=0;i<n;i++)w.setUint8(44+i,128);
+ const au=new Audio(URL.createObjectURL(new Blob([w],{type:'audio/wav'})));au.loop=true;au.volume=0.01;au.play().catch(()=>{})}catch(e){}
+ try{const c=api&&api.player&&api.player.output&&api.player.output.context;if(c&&c.resume)c.resume()}catch(e){}};
+const actx=()=>{try{return api&&api.player&&api.player.output&&api.player.output.context}catch(e){return null}};
+// 터치할 때마다 잠든 소리 장치를 깨움(파트 바꾸면 화면이 새로 열려 다시 잠듦 — 10/27 «악기 바꾸고 다시 했더니 까딱»)
+['touchend','click'].forEach(t=>document.addEventListener(t,()=>{unlock();const c=actx();if(c&&c.state!=='running'&&c.resume)c.resume().catch(()=>{})},{capture:true}));
+let api=null;
+const DB='https://matchmaker-28187-default-rtdb.asia-southeast1.firebasedatabase.app/band_play_lib/';
+// 같은 곡의 다른 파트(곡_파트 이름)를 골라 보기 — 원곡 기준점은 곡 단위로 공유
+const SONG=(q.get('s')||'').split('_')[0],PN={vocal:'🎤 보컬',g1:'🎸 기타1',g2:'🎸 기타2',g3:'🎸 기타3',bass:'🎸 베이스',keys:'🎹 키보드',drums:'🥁 드럼'};
+const SN={butterfly:'🦋 버터플라이',redsunset:'🌅 붉은노을',smileboy:'😊 Smile Boy'};
+// 새로 그려 올린 곡 이름 = 악보함 nm/{곡}
+Promise.all([fetch(DB+q.get('k')+'/tex.json?shallow=true').then(r=>r.json()),fetch(DB+q.get('k')+'/nm.json').then(r=>r.json()).catch(()=>null)]).then(([o,nm])=>{Object.entries(nm||{}).forEach(([a,b])=>{if(!SN[a])SN[a]='🎵 '+b});const all=Object.keys(o||{}),order=Object.keys(PN);
+ const songs=[...new Set(all.map(k=>k.split('_')[0]))].sort((a,b)=>(Object.keys(SN).indexOf(a)+99)%99-(Object.keys(SN).indexOf(b)+99)%99);
+ $('sg').innerHTML=songs.map(x=>`<option value="${x}"${x===SONG?' selected':''}>${SN[x]||x}</option>`).join('');
+ $('sg').onchange=()=>{const x=$('sg').value,want=localStorage.getItem('at_part')||'g1',ks=all.filter(k=>k.split('_')[0]===x);
+  q.set('s',ks.includes(x+'_'+want)?x+'_'+want:ks.includes(x+'_g1')?x+'_g1':ks[0]);location.search=q.toString()};
+ const ks=all.filter(k=>k.split('_')[0]===SONG);ks.sort((a,b)=>order.indexOf(a.split('_')[1])-order.indexOf(b.split('_')[1]));
+ $('pt').innerHTML=ks.map(k=>`<option value="${k}"${k===q.get('s')?' selected':''}>${PN[k.split('_')[1]]||k}</option>`).join('');
+ $('pt').onchange=()=>{q.set('s',$('pt').value);
+  // 위에서 고른 파트 = 내 파트(10/26 «드럼 누르면 기타1로 바뀌네» — 밴드에 저장된 파트로 되돌리던 것)
+  try{const pp=$('pt').value.split('_')[1],b=JSON.parse(localStorage.getItem('band_play_band'));localStorage.setItem('at_part',pp);if(b){b.part=pp;localStorage.setItem('band_play_band',JSON.stringify(b))}}catch(e){}location.search=q.toString()}}).catch(()=>{});
+const CDN='https://cdn.jsdelivr.net/npm/@coderline/alphatab@1.8.4/dist/';
+// 원본 밴드 악보처럼 맨 위에 보컬 줄(멜로디+가사)을 같이 보여 줌 — 보컬 소리는 끔(10/25 «각 악보에 노래 가사도»)
+const PART=(q.get('s')||'').split('_')[1]||'',STF={g1:'tabs',g2:'score tabs',g3:'score tabs',bass:'score tabs',keys:'score',drums:'score'};
+const withVocal=tex=>PART==='vocal'||q.get('lyr')==='0'?Promise.resolve([tex,false]):fetch(DB+q.get('k')+'/tex/'+SONG+'_vocal.json').then(r=>r.json()).then(v=>{
+  if(!v)return [tex,false];let part=tex.slice(tex.indexOf('\\track')).replace('\n.\n','\n');
+  if(!/\\staff/.test(part.split('\n').slice(0,4).join('\n'))){const nl=part.indexOf('\n');part=part.slice(0,nl+1)+'\\staff {'+(STF[PART]||'score tabs')+'}\n'+part.slice(nl+1)}
+  return [tex.slice(0,tex.indexOf('\\track'))+v.slice(v.indexOf('\\track'))+'\n'+part,true]}).catch(()=>[tex,false]);
+// 펼친 악보(10/27 «도돌이표에서 이전으로 휙 가니까 혼란 — 뒤에 그 악보가 자연스럽게 흘러나오게»):
+//  alphaTab으로 연주 순서(마디 번호 목록)를 구한 뒤, 줄(트랙·오선·성부)마다 마디를 그 순서대로 다시 늘어놓고 도돌이 표시는 지움.
+//  소리·시간은 똑같아서 합주방에서 펼친 기기·안 펼친 기기가 함께 맞음. ORD[펼친 번호] = 원래 마디 번호(0부터)
+let UNROLL=(()=>{try{return localStorage.getItem('at_ex')!=='0'}catch(e){return true}})();window.ORD=null;window.NORIG=0;
+function unroll(tex,arr){try{
+ const im=new alphaTab.importer.AlphaTexImporter();im.initFromString(tex,new alphaTab.Settings());const sc=im.readScore(),N=sc.masterBars.length;
+ if(!arr&&!sc.masterBars.some(m=>m.isRepeatStart||m.repeatCount>0||m.alternateEndings))return null;
+ const g=new alphaTab.midi.MidiFileGenerator(sc,new alphaTab.Settings(),new alphaTab.midi.AlphaSynthMidiFileHandler(new alphaTab.midi.MidiFile()));g.generate();
+ let ord=g.tickLookup.masterBars.map(m=>m.masterBar.index);if(arr)ord=arr(ord);if(!ord.length||!arr&&ord.length===N&&ord.every((v,i)=>v===i))return null;
+ const HDR=/^\s*(\\title|\\track|\\tuning|\\instrument|\\staff|\\voice|\.\s*$)/,out=[];let body=[],bad=false;
+ const KEYS=[['ks',/\\ks\s+(\S+)/],['ts',/\\ts\s+(\d+\s+\d+)/],['clef',/\\clef\s+(\S+)/],['tempo',/\\tempo\s+(\d+)/]];
+ const flush=()=>{const txt=body.join('\n');body=[];if(!txt.trim())return;const B=txt.split('|'),tail=B.pop();
+  if(B.length!==N){bad=true;return}
+  const eff=[],cur={};B.forEach((b,i)=>{KEYS.forEach(([k,re])=>{const m=b.match(re);if(m)cur[k]=m[1]});eff[i]={...cur}});
+  const em={},R=[];ord.forEach(i=>{let t=B[i].replace(/\\ro\b/g,'').replace(/\\rc\s+\d+/g,'').replace(/\\ae\s+(\([^)]*\)|\d+)/g,'');let pre='';
+   KEYS.forEach(([k,re])=>{const v=eff[i][k];if(v!=null&&em[k]!==v&&!re.test(t))pre+='\\'+k+' '+v+' ';if(v!=null)em[k]=v});R.push(pre?pre+t.replace(/^\s+/,''):t)});
+  out.push(R.join('|')+'|'+tail)};
+ tex.split('\n').forEach(l=>{if(HDR.test(l)){flush();out.push(l)}else body.push(l)});flush();
+ if(bad)return null;return {tex:out.join('\n'),ord,n:N}}catch(e){console.warn('unroll',e);return null}}
+// 🎶 반주(노래방, 10/27 «보컬 개인 연습할 때 전 세션 연주음이 들리면 — 노래방처럼»): 다른 파트 줄을 소리용으로 뒤에 붙임(화면엔 내 악보만)
+//  보컬은 기본 켬, 다른 파트도 버튼으로 켤 수 있음. 합주방(모두 각자 소리)에서는 겹치니까 안 씀
+const TPN={'Vocal':'vocal','Guitar 1':'g1','Guitar 2':'g2','Guitar 3':'g3','Bass':'bass','Keyboard':'keys','Drums':'drums'};
+window.__errs=[];{const P=m=>{window.__errs.push(String(m).slice(0,160));if(window.__errs.length>20)window.__errs.shift()};addEventListener('error',e=>P('E '+(e.message||'')+' @'+(e.filename||'').slice(-30)+':'+e.lineno));addEventListener('unhandledrejection',e=>P('R '+(e.reason&&(e.reason.message||e.reason))));const ow=console.warn,oe=console.error;console.warn=(...a)=>{P('W '+a.join(' '));ow.apply(console,a)};console.error=(...a)=>{P('C '+a.join(' '));oe.apply(console,a)}}
+const MRK='at_mr_'+PART,JAM=(()=>{try{return JSON.parse(localStorage.getItem('band_play_mode'))==='jam'}catch(e){return false}})();
+let MRJ=(()=>{try{return localStorage.getItem('at_mrj')==='1'}catch(e){return false}})();
+let MR=(()=>{try{const v=localStorage.getItem(MRK);return v==null?PART==='vocal':v==='1'}catch(e){return PART==='vocal'}})();
+const withBand=([tex,voc])=>{const nShow=voc?2:1;if(!tex)return [tex,voc,0]; // 늘 붙여 두고 켜기·끄기는 소리만(10/27 «누르면 새로고침처럼 튕겨야 되나?»)
+ const others=['vocal','g1','g2','g3','bass','keys','drums'].filter(p=>p!==PART&&!(p==='vocal'&&voc));
+ return Promise.all(others.map(p=>fetch(DB+q.get('k')+'/tex/'+SONG+'_'+p+'.json').then(r=>r.json()).catch(()=>null))).then(L=>{let add='';
+  L.forEach(v=>{if(typeof v==='string'&&v.includes('\\track'))add+='\n'+v.slice(v.indexOf('\\track')).replace('\n.\n','\n')});
+  return add?[tex.replace(/\s*$/,'\n')+add,voc,nShow]:[tex,voc,0]})};
+// 🧩 진행표(10/27 팀 의견 «I(8)-A-A2-B-C-C-O(4)처럼 파트를 반복·삭제»): 펼친 악보(연주 순서)를 섹션으로 나누고(s), 그 섹션을 원하는 순서·마디 수로 이어 붙임(o)
+//  밴드 공용 band_play/{코드}/ar/{곡}={s:'0:ITR,8:A,…', o:'ITR:8,A,A2,…'(비면 섹션 순서 그대로), tr:밴드 키} · 밴드가 없으면 이 기기(at_ar_곡)
+//  BIDX[화면 마디] = 펼친 악보 마디 번호(섹션 나누기 기준) · SECSTART[화면 마디]=섹션 이름 · SECROWS=섹션 길이들(섹션마다 새 줄)
+const BANDC=(()=>{try{return (JSON.parse(localStorage.getItem('band_play_band'))||{}).code||''}catch(e){return ''}})(),MYCID=(()=>{try{return JSON.parse(localStorage.getItem('band_play_cid'))||''}catch(e){return ''}})();
+const RDBB='https://matchmaker-28187-default-rtdb.asia-southeast1.firebasedatabase.app/band_play/',ARK='at_ar_'+SONG;
+const AR0=(async()=>{if(BANDC){try{const [a,ro,cfg]=await Promise.all(['ar/'+SONG,'ro','cfg'].map(x=>fetch(RDBB+BANDC+'/'+x+'.json').then(r=>{if(!r.ok)throw 0;return r.json()})));
+  const r=(ro||{})[MYCID],l=(((cfg||{}).pm)||{}).arr||'staff',lead=Object.values(ro||{}).includes('lead');window.AR_CAN=!lead||r==='lead'||l==='all'||(l==='staff'&&!!r);window.AR_BAND=true;return a||null}catch(e){}}
+ window.AR_CAN=true;window.AR_BAND=false;try{return JSON.parse(localStorage.getItem(ARK))}catch(e){return null}})();
+const parS=s=>String(s||'').split(',').map(x=>x.split(':')).filter(x=>x[1]&&!isNaN(+x[0])).map(([i,n])=>[+i,n]).sort((a,b)=>a[0]-b[0]);
+const parO=(o,S)=>{const L=String(o||'').split(',').filter(Boolean).map(x=>{const [n,l]=x.split(':');return [n,+l||0]});return L.length?L:S.map(x=>[x[1],0])};
+const oStr=O=>O.map(([n,l])=>n+(l?':'+l:'')).join(','),sStr=S=>S.map(([i,n])=>i+':'+n).join(',');
+window.SECSTART=null;window.SECROWS=null;window.BIDX=null;
+const arrFn=a=>{const S=parS(a&&a.s);if(!S.length)return null;if(S[0][0]!==0)S.unshift([0,'시작']);const O=parO(a.o,S);
+ return base=>{const R={};S.forEach(([i,n],k)=>R[n]=[i,(k+1<S.length?S[k+1][0]:base.length)]);const out=[],bi=[],st={},rows=[];
+  O.forEach(([n,l])=>{const r=R[n];if(!r)return;let a0=r[0],a1=Math.min(r[1],base.length);if(l>0)a1=Math.min(a1,a0+l);if(a1<=a0)return;st[out.length]=n;rows.push(a1-a0);for(let j=a0;j<a1;j++){out.push(base[j]);bi.push(j)}});
+  window.SECSTART=st;window.SECROWS=rows;window.BIDX=bi;window.BASE=base;return out.length?out:base}};
+// 🎚 조옮김(10/27 팀 의견 «조옮김 가능?»): 악보 글(alphaTex)을 반음 n만큼 다시 씀 — 음표·조표·코드 이름·TAB 프렛 다 같이, 소리도 바뀐 키로
+//  곡마다 기억(at_tr_곡) · 드럼(percussion) 줄은 그대로 · 목표 조가 플랫 조면 플랫으로 적음(Bb·Eb…)
+const TRK='at_tr_'+SONG;let TR=(()=>{try{const v=localStorage.getItem(TRK);return v==null?null:+v||0}catch(e){return null}})(); // null = 밴드 키(진행표 tr) 따름
+const NSH=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],NFL=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'],PCL={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+const pcOf=(l,a)=>PCL[l.toUpperCase()]+(a==='#'?1:a==='b'?-1:0);
+const keyOf=t=>{const m=String(t||'').match(/\\ks\s+([A-G])([#b]?)(m?)/);return m?{pc:(pcOf(m[1],m[2])+12)%12,mi:m[3]==='m'}:null};
+const keyName=(k,n)=>{if(!k)return '';const pc=(k.pc+n+120)%12,fl=(k.mi?[2,7,0,5,10,3]:[5,10,3,8,1]).includes(pc);return (fl?NFL:NSH)[pc]+(k.mi?'m':'')};
+function trans(tex,n){if(!n||!tex)return tex;const k=keyOf(tex),tp=k?(k.pc+n+120)%12:null,NN=(k&&(k.mi?[2,7,0,5,10,3]:[5,10,3,8,1]).includes(tp))||(!k&&n<0)?NFL:NSH;
+ const tn=(l,a)=>NN[(pcOf(l,a)+n+1200)%12],chord=c=>c.replace(/^([A-G])([#b]?)/,(m,l,a)=>tn(l,a)).replace(/\/([A-G])([#b]?)/,(m,l,a)=>'/'+tn(l,a));
+ return tex.split(/(?=\\track)/).map(seg=>{if(/percussion/.test(seg.slice(0,300)))return seg;
+  const tu=(seg.match(/\\tuning\s+([^\n]+)/)||[])[1],S=tu?tu.trim().split(/\s+/).map(x=>{const m=x.match(/^([a-gA-G])([#b]?)(-?\d)/);return m?pcOf(m[1],m[2])+12*(+m[3]+1):0}):null;
+  return seg.split(/("(?:[^"\\]|\\.)*")/).map((x,i,A)=>{if(i%2)return /\bch\s*$/.test(A[i-1])?'"'+chord(x.slice(1,-1))+'"':x;
+   const keep=[];x=x.replace(/\\(clef|tuning|instrument|track|staff)[^\n]*/g,m=>{keep.push(m);return '\u0001'+(keep.length-1)+'\u0001'});
+   x=x.replace(/(\\ks\s+)([A-G])([#b]?)(m?)/g,(m,p,l,a,mi)=>p+tn(l,a)+mi);
+   x=x.replace(/(^|[\s(])([A-G])([#b]?)(-?\d)(?=[\s.){]|$)/g,(m,pre,l,a,o)=>{const v=pcOf(l,a)+12*(+o+1)+n;return pre+NN[(v%12+12)%12]+(Math.floor(v/12)-1)});
+   // TAB: 프렛을 n만큼 — 0 밑으로 내려가면 아래 줄로(같은 음높이), 22 넘으면 위 줄로. 화음 안에서 줄이 겹치면 그 줄에서 한 옥타브 위로
+   const TB=/(^|[\s(])(\d+)\.(\d+)(?=[\s.){]|$)/g,mv=(f,st,used)=>{let fr=f+n,s=st;
+    while(fr<0&&s<S.length){fr+=S[s-1]-S[s];s++}while(fr>22&&s>1){fr-=S[s-2]-S[s-1];s--}
+    if(s!==st&&used&&used.has(s)){fr=f+n+(f+n<0?12:-12);s=st}if(fr<0)fr+=12;if(used){used.delete(st);used.add(s)}return fr+'.'+s};
+   if(S)x=x.replace(/\(([^()]*)\)|(^|[\s(])(\d+)\.(\d+)(?=[\s.){]|$)/g,(m,inner,pre,f,st)=>{if(inner==null)return pre+mv(+f,+st,null); // 화음 ( ) 은 통째로 한 번만
+     const used=new Set([...inner.matchAll(TB)].map(q=>+q[3]));return '('+inner.replace(TB,(q,p2,f2,s2)=>p2+mv(+f2,+s2,used))+')'});
+   return x.replace(/\u0001(\d+)\u0001/g,(m,j)=>keep[+j])}).join('')}).join('')}
+window.__trans=trans;
+fetch(DB+q.get('k')+'/tex/'+q.get('s')+'.json').then(r=>r.json()).then(t=>t?withVocal(t):[null,false]).then(withBand).then(async([tex,voc,nMR])=>{const AR=window.AR=await AR0;if(TR==null)TR=AR&&+AR.tr||0;
+ window.__tex0=tex;window.__key0=keyOf(tex);tex=trans(tex,TR);const AF=arrFn(AR); if(tex&&(UNROLL||AF)){const u=unroll(tex,AF);if(u){tex=u.tex;window.ORD=u.ord;window.NORIG=u.n}}
+ if(!tex){$('st').textContent='악보를 못 찾았어요';return}
+ const narrow=innerWidth<700;
+ // 재생바 움직임 두 가지(10/27 «선택하게 — 일정 속도로 가기 / 음표 길이에 맞춰 가기»)
+ //  일정(기본): 모든 마디를 같은 폭으로 그리고(음자리표·조표 자리는 따로) 마디 안에서 박자만큼 똑같이 → 속도가 늘 같음
+ //  음표: 악보 프로그램이 알아서 폭을 정하고 재생바는 음표 머리를 따라감(음표 위에 정확, 대신 속도가 마디·음표마다 다름)
+ let EVEN=(()=>{try{return localStorage.getItem('at_cur')!=='note'}catch(e){return true}})();
+ // 4마디 보기(10/27 팀 의견 «4·8마디 기준으로»): 넓으면 한 줄 4마디(8마디 프레이즈=2줄), 좁은 폰 세로는 2마디(=4줄) · 자동은 화면 너비만큼
+ // 10/28 «4마디가 기본이면 자동이 필요한가?» → 버튼 없애고 늘 4마디(좁은 폰 세로만 2마디)
+ // 보기 크기(10/28 «노안 — 4마디 기준으로 더 크게, 또는 더 많이»): 한 줄 마디 수를 2배씩 바꾸고 그만큼 악보 배율도 → 4·8마디 묶음 유지
+ //  단계(사용자 10/28 «8·7·6·4·3으로»): 넓은 화면 8·7·6·4·3·2마디, 좁은 폰 세로 4·3·2·1마디 · 고른 마디 수를 기억(at_zmb)
+ const ZM=[[8,.72],[7,.78],[6,.85],[4,1],[3,1.2],[2,1.45]],ZMN=[[4,.75],[3,.85],[2,1],[1,1.5]];let ZB=(()=>{try{return +localStorage.getItem('at_zmb')||4}catch(e){return 4}})();
+ const zList=()=>($('at').clientWidth||innerWidth)>=700?ZM:ZMN,zIdx=()=>{const L=zList();let k=0;L.forEach((x,i)=>{if(Math.abs(x[0]-ZB)<Math.abs(L[k][0]-ZB))k=i});return k},zm=()=>zList()[zIdx()],zsc=()=>+((innerWidth<700?0.95:1.15)*zm()[1]).toFixed(3); // 원래 배율(폰 0.95·넓은 화면 1.15) × 단계 배율
+ const perRow=()=>{const w=($('at').clientWidth||innerWidth);return zm()[0]}; // 폰 세로는 한 줄에 1마디(촘촘한 16분음표도 읽히게)
+ const rows=sc=>{const n=perRow(),L=window.SECROWS&&EVEN?window.SECROWS.flatMap(c=>{const r=[];while(c>0){r.push(Math.min(n,c));c-=n}return r}):[]; // 섹션마다 새 줄
+  sc.defaultSystemsLayout=n;sc.systemsLayout=L.slice();sc.tracks.forEach(t=>{t.defaultSystemsLayout=n;t.systemsLayout=L.slice()});sc.masterBars.forEach(m=>m.displayScale=1);return n};
+ api=new alphaTab.AlphaTabApi($('at'),{core:{fontDirectory:CDN+'font/',tex:true},
+  display:{staveProfile:alphaTab.StaveProfile[voc&&!q.get('v')?'Default':q.get('v')||({vocal:'Score',g1:'Tab',g2:'ScoreTab',g3:'ScoreTab',bass:'ScoreTab',keys:'Score',drums:'Score'})[(q.get('s')||'').split('_')[1]]||'Tab']??alphaTab.StaveProfile.Default,scale:zsc(),layoutMode:'page',systemsLayoutMode:EVEN?1:0},
+  notation:{rhythmMode:alphaTab.TabRhythmMode.ShowWithBars},
+  player:{enablePlayer:true,enableCursor:true,enableAnimatedBeatCursor:true,soundFont:CDN+'soundfont/sonivox.sf2',scrollElement:document.scrollingElement,scrollOffsetY:-110,scrollMode:alphaTab.ScrollMode.Off}});
+ window.api=api;let C0={};
+ const OI=i=>window.ORD?window.ORD[i]:i,NB=()=>window.ORD?window.NORIG:api.score.masterBars.length;window.OI=OI;
+ BL('ex',UNROLL?'unroll':'rpt',UNROLL?'펼침':'도돌이');$('ex').title=UNROLL?'도돌이 구간을 펼쳐서 위→아래로 (누르면 원래 악보대로)':'원래 악보대로 도돌이 (누르면 펼친 악보)';
+ $('ex').onclick=()=>{try{localStorage.setItem('at_ex',UNROLL?'0':'1')}catch(e){}location.reload()};
+ BL('mr','mr',MR?'반주 켬':'반주');
+ $('mr').onclick=()=>{let jam=false;try{jam=!!room}catch(e){}if(jam){MRJ=!MRJ;try{localStorage.setItem('at_mrj',MRJ?'1':'0')}catch(e){}$('st').textContent=MRJ?'🎶 원격 합주: 다른 파트 반주를 깔아요':'';if(window.__applyMR)window.__applyMR();return}MR=!MR;try{localStorage.setItem(MRK,MR?'1':'0')}catch(e){}if(window.__applyMR)window.__applyMR()};
+ {if(window.ORD){api.settings.notation.elements.set(alphaTab.NotationElement.BarNumber,false);api.updateSettings()}
+  const lay=document.createElement('div');lay.id='bnl';$('at').style.position='relative';$('at').appendChild(lay);
+  // 펼친 악보의 마디 번호 = 종이 악보 번호, 두 번째 돌 때는 ②
+  api.postRenderFinished.on(()=>{const lb=api.renderer.boundsLookup,sf=$('at').querySelector('.at-surface');if(!lb||!sf)return;
+   const ar=$('at').getBoundingClientRect(),sr=sf.getBoundingClientRect(),ox=sr.left-ar.left,oy=sr.top-ar.top,seen={},C='①②③④⑤';let h='';
+   for(const sy of lb.staffSystems)for(const mb of sy.bars){const v=mb.visualBounds,o=window.ORD?ORD[mb.index]:null;if(o!=null){seen[o]=(seen[o]||0)+1;
+    h+=`<b style="left:${Math.round(ox+v.x+2)}px;top:${Math.round(oy+v.y)}px">${o+1}${seen[o]>1?'<i>'+(C[seen[o]-1]||'×'+seen[o])+'</i>':''}</b>`}
+    const sn=window.SECSTART&&window.SECSTART[mb.index];if(sn!=null)h+=`<u style="left:${Math.round(ox+v.x)}px;top:${Math.round(oy+v.y)}px">${String(sn).replace(/[<>&]/g,'')}</u>`}
+   lay.innerHTML=h})}
+ // 재생바를 직접 그림(10/26 «아직도 재생바가 버벅일 때가 있어»): alphaTab은 «이 음표→다음 음표»까지만 움직이고 다음 소리 신호가 늦으면
+ // 그 자리에 멈췄다 튐 → 마지막 신호 + 흐른 시간으로 매 프레임 위치를 계산(살짝씩만 끌어당겨 맞춤), 멈춤 중엔 alphaTab이 놓는 그대로
+ {const C={c:null,ev:null,tk:-1,pf:0,hint:null};
+  api.customCursorHandler={onAttach(){},onDetach(){},
+   placeBarCursor(b,bb){const v=bb.barBounds.masterBarBounds.visualBounds;b.setBounds(v.x,v.y,v.w,v.h)},
+   placeBeatCursor(c,bb,x){C.c=c;if(api.playerState===1&&C.ev)return;const v=bb.barBounds.masterBarBounds.visualBounds;c.transitionToX(0,x);c.setBounds(x,v.y,1,v.h)},
+   transitionBeatCursor(c){C.c=c}};
+  api.playerPositionChanged.on(e=>{C.ev={tk:e.currentTick,at:performance.now(),r:960*e.modifiedTempo/60000};if(e.isSeek)C.tk=-1});
+  api.playerStateChanged.on(e=>{if(e.state!==1){C.ev=null;C.tk=-1;C.sys=null}});
+  // 음표 사이 간격이 박자 길이와 비례하지 않아 음표마다 속도가 «툭» 바뀜(10/26 «어떤 음에 따라 약간 튀기는 듯») →
+  // 앞·뒤 음표까지 4점으로 단조 3차 곡선(Fritsch–Carlson) — 음표를 지날 때 속도가 이어짐
+  const TR=()=>new Set(api.tracks.map(t=>t.index)),kn=(lb,r,sys)=>{const b=r&&r.beat&&lb.findBeat(r.beat);return b&&b.barBounds.masterBarBounds.staffSystemBounds===sys?b.onNotesX:null};
+  let K=null;
+  const knots=(res,lb,tc)=>{const bb=lb.findBeat(res.beat);if(!bb)return null;const mb=bb.barBounds.masterBarBounds,sys=mb.staffSystemBounds,t1=res.start,t2=res.start+res.tickDuration;
+   let x2=bb.realBounds.x+bb.realBounds.w;const n=res.nextBeat&&kn(lb,res.nextBeat,sys);if(n!=null&&n>bb.onNotesX)x2=n;
+   const tr=TR(),p=t1>0?tc.findBeat(tr,t1-1):null,q=tc.findBeat(tr,t2);
+   const P0=p&&p.start<t1?[p.start,kn(lb,p,sys)]:null,q3=q&&q.nextBeat?kn(lb,q.nextBeat,sys):null,P3=q&&q.start===t2&&q3!=null&&q3>x2?[t2+q.tickDuration,q3]:null;
+   const s12=(x2-bb.onNotesX)/Math.max(1,t2-t1),hm=(a,b)=>a>0&&b>0?2*a*b/(a+b):0,s=(A,B)=>(B[1]-A[1])/Math.max(1,B[0]-A[0]);
+   const m1=P0&&P0[1]!=null&&P0[1]<bb.onNotesX?hm(s(P0,[t1,bb.onNotesX]),s12):s12,m2=P3?hm(s12,s([t2,x2],P3)):s12;
+   return {r:res,t1,t2,x1:bb.onNotesX,x2,m1,m2,y:mb.visualBounds.y,h:mb.visualBounds.h,sys}};
+  const EC=new Map(),KC=new Map(),hx=(t,lb,tc,hint)=>{const res=tc.findBeat(TR(),Math.floor(t),hint);if(!res||!res.beat)return null;
+   let k=KC.get(res.beat);if(!k||k.lb!==lb||k.t1!==res.start){k=knots(res,lb,tc);if(!k)return null;k.lb=lb;KC.set(res.beat,k);if(KC.size>64)KC.delete(KC.keys().next().value)}
+   const L=k.t2-k.t1,u=L>0?Math.max(0,Math.min(1,(t-k.t1)/L)):0,u2=u*u,u3=u2*u;
+   return [(2*u3-3*u2+1)*k.x1+(u3-2*u2+u)*L*k.m1+(-2*u3+3*u2)*k.x2+(u3-u2)*L*k.m2,k,res]};
+  // 마디 줄·긴 음표 앞뒤에서 속도가 확 바뀌던 것(10/27 «재생바가 갈 때 약간 튀기는»): 앞뒤 ±360틱(8분음표 1.5개)을 종 모양으로 평균 —
+  //  측정: 속도 40% 넘게 바뀌는 곳 47 → 29, 음표 위치 어긋남 평균 1px 안쪽
+  // 일정 모드: 이 마디 첫 음표 → 다음 마디 첫 음표(줄 끝 마디는 오른쪽 끝 + 앞 여백만큼)를 박자 비율대로 곧게
+  const LC=new Map(),fx=b=>{let m=1e9;for(const br of b.bars)for(const bt of br.beats)if(bt.onNotesX<m)m=bt.onNotesX;return m<1e9?m:b.visualBounds.x};
+  const lin=(tk,lb,tc)=>{const res=tc.findBeat(TR(),Math.floor(tk),C.hint);if(!res||!res.masterBar)return null;const ml=res.masterBar,i=ml.masterBar.index;
+   let g=LC.get(i);if(!g||g.lb!==lb){const b=lb.findMasterBarByIndex(i);if(!b)return null;const sys=b.staffSystemBounds,nb=lb.findMasterBarByIndex(i+1),v=b.visualBounds;
+    const x0=fx(b),pv=lb.findMasterBarByIndex(i-1),pad=pv&&pv.staffSystemBounds===sys?x0-v.x:0,n=nb&&nb.staffSystemBounds===sys?fx(nb):v.x+v.w+pad;g={lb,x0,x1:Math.max(x0,n),sys,y:v.y,h:v.h};LC.set(i,g);if(LC.size>256)LC.delete(LC.keys().next().value)}
+   const u=Math.max(0,Math.min(1,(tk-ml.start)/Math.max(1,ml.end-ml.start)));return [g.x0+(g.x1-g.x0)*u,g,res]};
+  const draw=tk=>{const lb=api.renderer.boundsLookup,tc=api.tickCache;if(!lb||!tc||!C.c)return;
+   if(EVEN){const r=lin(tk,lb,tc);if(!r)return;C.hint=r[2];const g=r[1];if(g.sys!==C.sys){C.sys=g.sys;autoScroll(lb,g.sys)}C.c.transitionToX(0,r[0]);C.c.setBounds(r[0],g.y,1,g.h);return}
+   const c=hx(tk,lb,tc,C.hint);if(!c)return;C.hint=c[2];K=c[1];
+   if(K.sys!==C.sys){C.sys=K.sys;autoScroll(lb,K.sys)}
+   // 다른 줄(또는 0 앞)에 걸린 표본은 이 줄 끝(시작) 자리로 — 표본이 줄 경계를 넘는 순간에도 이어지게
+   const edge=(t)=>{const key=K.sys,d=t>tk?1:-1,m=EC.get(key)||{};if(m[d]!=null&&m.lb===lb)return m[d];let a=tk,b=Math.max(0,t);
+    if(d<0&&b===0){const r0=hx(0,lb,tc);if(r0&&r0[1].sys===key){m[d]=r0[0];m.lb=lb;EC.set(key,m);return r0[0]}}
+    for(let n=0;n<12;n++){const mid=(a+b)/2,r=hx(mid,lb,tc);if(r&&r[1].sys===key)a=mid;else b=mid}const r=hx(a,lb,tc);m[d]=r?r[0]:c[0];m.lb=lb;EC.set(key,m);return m[d]};
+   let sx=0,sw=0;for(let j=-4;j<=4;j++){const t=tk+j*90;const r=j?(t>=0?hx(t,lb,tc):null):c;const v=r&&r[1].sys===K.sys?r[0]:edge(t);const w=Math.exp(-j*j/8);sx+=w*v;sw+=w}
+   const x=sx/sw;C.c.transitionToX(0,x);C.c.setBounds(x,K.y,1,K.h)};
+  // 줄 넘김(10/27 밴드 친구 «아이패드는 세 줄 보이니 재생 줄을 늘 둘째 줄에 — 위아래 악보를 미리 보게»):
+  //  세 줄 넘게 들어가는 화면은 «위 = 방금 친 줄 · 가운데 = 지금 · 아래 = 다음 줄», 아니면(폰) 지금 줄을 맨 위로 — 둘 다 스르르
+  const autoScroll=(lb,sys)=>{const ss=lb.staffSystems||[],i=ss.indexOf(sys);if(i<0)return;
+   const top0=$('at').getBoundingClientRect().top+scrollY,bar=document.body.classList.contains('bh')?0:$('bar').offsetHeight,vh=innerHeight-bar;
+   const Y=s=>top0+s.realBounds.y,Hh=s=>s.realBounds.h,nx=ss[i+1]||sys;
+   const y=i>0&&vh>=Hh(ss[i-1])+Hh(sys)+Hh(nx)?Y(ss[i-1]):Y(sys);window.__sc={i,two:y!==Y(sys)};
+   scrollTo({top:Math.max(0,y-bar-4),behavior:'smooth'})};
+  window.__cx=tk=>{draw(tk);return C.c&&C.c.lastBounds.x}; // 시험용
+  window.__C=C;C0=C;
+  window.__dbgC={back:0,jank:0};let lx=null,ls=null;
+  (function loop(now){requestAnimationFrame(loop);const dt=Math.min(250,now-C.pf);C.pf=now;if(api.playerState===1&&dt>80)window.__dbgC.jank++;try{const b=C.c&&C.c.lastBounds;if(b&&api.playerState===1){if(ls===C.sys&&b.x<lx-3)window.__dbgC.back++;lx=b.x;ls=C.sys}}catch(e){}const e=C.ev;if(!e||api.playerState!==1)return;
+   const est=e.tk+Math.min(400,now-e.at)*e.r;
+   if(C.tk<0||Math.abs(est-C.tk)>480)C.tk=est;else{const p=C.tk+dt*e.r;C.tk=p+(est-p)*(1-Math.exp(-dt/300))} // 끌어당김을 시간 기준으로(프레임이 밀려도 같은 세기)
+   try{draw(C.tk)}catch(x){}})(0)}
+ let mute=false,sp=1;api.masterVolume=1;BL('mt','spk','소리');
+ api.error.on(e=>{$('st').textContent='오류: '+(e.message||e);window.__errs.push('A '+String(e&&(e.message||e)).slice(0,160))});
+ api.renderFinished.on(()=>{$('st').textContent='';window.__done=1});
+ let ready=false;api.soundFontLoad.on(e=>{if(!ready&&e.total)$('st').textContent='소리 준비 '+Math.floor(e.loaded/e.total*100)+'%'});
+ // 소리(사운드폰트)를 받기 전에 ▶를 누르면 alphaTab이 그냥 무시함(10/27 PC «처음에 재생하니 재생바가 안 가») → 눌러 둔 걸 기억했다가 준비되면 바로 시작
+ let wantPlay=false;api.playerReady.on(()=>{ready=true;$('st').textContent=''});
+ {const t=setInterval(()=>{if(!api.isReadyForPlayback)return;clearInterval(t);if(wantPlay){wantPlay=false;$('st').textContent='';api.play()}if(window.__reapply)window.__reapply()},150)}
+ // 재생 중인데 시간이 안 흐르면(소리 장치가 잠든 채 시작 등) 한 번 깨워서 다시 시작
+ {let lt=-1,still=0;setInterval(()=>{if(api.playerState!==1||!ready){still=0;lt=-1;return}const t=api.timePosition;if(t===lt){if(++still>=2){still=0;const c0=actx();if(c0&&c0.state!=='running'&&window.__auAsk&&window.__auAsk())return;
+   try{const c=api.player&&api.player.output&&api.player.output.context;if(c&&c.resume)c.resume()}catch(e){}api.pause();setTimeout(()=>api.play(),60);window.__kick=(window.__kick||0)+1}}else still=0;lt=t},1000)}
+ api.playerStateChanged.on(e=>{const on=e.state===1;$('p').innerHTML=on?IC.pause:IC.play;$('p').title=on?'멈춤':'재생';$('p').classList.toggle('on',on)});
+ // 위치판(마디 · 시간) — 소프트웨어 재생기처럼 지금 어디인지 늘 보이게
+ const mmss=ms=>{const t=Math.max(0,Math.floor(ms/1000));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};let lsec=-1;
+ api.playerPositionChanged.on(e=>{const t=Math.floor(e.currentTime/1000);if(t!==lsec){lsec=t;$('ltm').textContent=mmss(e.currentTime);$('ltt').textContent=e.endTime>0?'/ '+mmss(e.endTime):''}});
+ api.scoreLoaded.on(sc=>{$('lbn').textContent='/ '+(window.ORD?window.NORIG:sc.masterBars.length);rows(sc)});
+ {let rn=0,tm=0;addEventListener('resize',()=>{clearTimeout(tm);tm=setTimeout(()=>{if(!EVEN||!api.score)return;const n=perRow();if(n!==rn){api.settings.display.scale=zsc();api.updateSettings();rn=rows(api.score);api.render()}},250)})}
+ const cmL=()=>{BL('cm',EVEN?'even':'note',EVEN?'일정':'음표');$('cm').title=EVEN?'재생바: 일정한 속도 (누르면 음표 따라 가기)':'재생바: 음표 따라 가기 (누르면 일정한 속도)'};cmL();
+ $('cm').onclick=()=>{EVEN=!EVEN;try{localStorage.setItem('at_cur',EVEN?'even':'note')}catch(e){}cmL();C0.tk=-1;C0.sys=null;
+  api.settings.display.systemsLayoutMode=EVEN?1:0;api.updateSettings();if(api.score)rows(api.score);api.render()};
+ const zL=()=>{const i=zIdx();$('zl').textContent=zm()[0]+'마디';$('zo').disabled=i===0;$('zi').disabled=i===zList().length-1};zL();
+ const zSet=d=>{const L=zList(),i=zIdx(),n=Math.max(0,Math.min(L.length-1,i+d));if(n===i)return;ZB=L[n][0];try{localStorage.setItem('at_zmb',ZB)}catch(e){}zL();C0.tk=-1;C0.sys=null;
+  if(!EVEN){EVEN=true;try{localStorage.setItem('at_cur','even')}catch(e){}cmL();api.settings.display.systemsLayoutMode=1}api.settings.display.scale=zsc();api.updateSettings();if(api.score)rows(api.score);api.render()};
+ $('zo').onclick=()=>zSet(-1);$('zi').onclick=()=>zSet(1);
+ api.playedBeatChanged.on(bt=>{try{$('lbar').textContent=OI(bt.voice.bar.masterBar.index)+1}catch(x){}});
+ // 드럼 채널 지키기(10/28 «Smile Boy·붉은노을 드럼 소리만 안 나»): alphaTab이 트랙마다 채널을 2개씩 주다 보니 키보드 둘째 채널이 9(드럼 전용)와 겹쳐
+ //  피아노 음색으로 덮어씀 → 소리 만들기 전에 드럼 아닌 트랙은 9를 건너뛰어 다시 배정
+ api.scoreLoaded.on(sc=>{let ch=0;const nx=()=>{if(ch===9)ch++;return Math.min(15,ch++)};sc.tracks.forEach(t=>{const pi=t.playbackInfo;if(t.staves.some(st=>st.isPercussion)){pi.primaryChannel=pi.secondaryChannel=9}else{pi.primaryChannel=nx();pi.secondaryChannel=nx()}})});
+ const TRKS=nMR?[...Array(nMR).keys()]:voc?[0,1]:undefined;api.tex(tex,TRKS);
+ // 조옮김 창: − / + / 원래 키 — 다시 그리기만(새로고침 없음), 위치는 처음으로
+ const tpL=()=>{const k=window.__key0;BL('tp','key',k?keyName(k,TR)+(TR?' ('+(TR>0?'+':'')+TR+')':''):'조옮김');$('tp').classList.toggle('on',!!TR)};tpL();
+ const retex=()=>{let t=trans(window.__tex0,TR);window.SECSTART=window.SECROWS=window.BIDX=null;window.ORD=null;window.BASE=null;const AF=arrFn(window.AR);if(UNROLL||AF){const u=unroll(t,AF);if(u){t=u.tex;window.ORD=u.ord;window.NORIG=u.n}}C0.tk=-1;C0.sys=null;api.settings.notation.elements.set(alphaTab.NotationElement.BarNumber,!window.ORD);api.updateSettings();api.tex(t,TRKS)};window.__retex=retex;
+ $('tp').onclick=()=>{let d=$('tpw');if(d){d.remove();return}const k=window.__key0;d=document.createElement('div');d.id='tpw';
+  const draw=()=>{d.innerHTML=`<div class="arh"><b>🎚 조옮김</b><span style="flex:1"></span><button data-d="x" class="arx" aria-label="닫기">✕</button></div><div class="tpk">${k?'원래 <b>'+keyName(k,0)+'</b> → 지금 <b>'+keyName(k,TR)+'</b>':'반음 '+TR}</div><div class="tpr"><button data-d="-1">− 반음</button><span>${TR>0?'+':''}${TR}</span><button data-d="1">＋ 반음</button></div><button data-d="0" class="tp0">원래 키로</button><small>음표·코드·TAB이 같이 바뀌고 소리도 새 키로 나와요 · 이 곡만 기억</small>`};draw();
+  d.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.d==='x'){d.remove();return}const v=+b.dataset.d;const nt=v?Math.max(-6,Math.min(6,TR+v)):0;if(nt===TR)return;TR=nt;try{localStorage.setItem(TRK,TR)}catch(x){}draw();tpL();clearTimeout(d._t);d._t=setTimeout(retex,350)};
+  document.body.appendChild(d)};
+ // 🧩 진행표 창
+ BL('arb','arr','진행표');const arL=()=>$('arb').classList.toggle('on',!!(window.AR&&parS(window.AR.s).length));arL();
+ let wS=null,wO=null,sel=null,mark=false,wS0=null;
+ const dirty=()=>{const A=window.AR0S||{};return sStr(wS)!==sStr(parS(A.s))||oStr(wO)!==oStr(parS(A.s).length?parO(A.o,parS(A.s)):[])};
+ const prevOf=()=>{try{const v=JSON.parse((window.AR0S||{}).p||'null');return v&&v.s?v:null}catch(e){return null}};
+ const secLen=(S,k)=>{const n=window.BASE?window.BASE.length:(window.ORD?window.ORD.length:api.score.masterBars.length);return (k+1<S.length?S[k+1][0]:n)-S[k][0]};
+ const arPreview=o=>{window.AR={...(window.AR||{}),s:sStr(wS),o:o==null?oStr(wO):o};retex()};
+ const drawAr=()=>{let d=$('arw');if(!d){d=document.createElement('div');d.id='arw';document.body.appendChild(d);d.onclick=arClick}
+  const ro=!window.AR_CAN,S=wS,O=wO;
+  d.innerHTML=`<div class="arh"><b>🧩 진행표</b><small>${window.AR_BAND?'밴드 공용':'이 기기에만'}${ro?' · 보기만(집행부가 정해요)':''}</small><button data-a="x" class="arx">✕</button></div>
+  <div class="arl">섹션 <small>${S.length?S.length+'개':'아직 없어요'}</small></div>
+  <div class="chips">${S.map(([i,n],k)=>`<span class="c">${esc2(n)} <small>${secLen(S,k)}마디</small></span>`).join('')}</div>
+  ${ro?'':`<button data-a="mark" class="w">✂️ 악보에서 마디를 눌러 섹션 나누기</button>`}
+  ${S.length?`<div class="arl">진행 순서 <small>${O.reduce((a,[n,l])=>{const k=S.findIndex(x=>x[1]===n);return a+(k<0?0:l||secLen(S,k))},0)}마디</small></div>
+  <div class="chips ord">${O.map(([n,l],j)=>`<button data-a="sel" data-j="${j}" class="c${sel===j?' on':''}">${esc2(n)}${l?'('+l+')':''}</button>`).join('<i>-</i>')}</div>
+  ${ro?'':`${sel!=null&&O[sel]?`<div class="selb"><b>${esc2(O[sel][0])}</b><button data-a="mv" data-v="-1">←</button><button data-a="mv" data-v="1">→</button><button data-a="dup">반복</button>${[0,4,8,16].map(l=>`<button data-a="len" data-v="${l}" class="${(O[sel][1]||0)===l?'on':''}">${l?l+'마디':'전체'}</button>`).join('')}<button data-a="del" class="dl">빼기</button></div>`:'<small class="hint">순서 칩을 누르면 옮기기·반복·마디 수·빼기</small>'}
+  <div class="pal">${S.map(([i,n])=>`<button data-a="add" data-n="${esc2(n)}">＋${esc2(n)}</button>`).join('')}</div>
+  <div class="arb2"><button data-a="save" class="sv">저장${window.AR_BAND?' (밴드 모두에게)':''}</button>${dirty()?'<button data-a="cancel">바꾼 것 취소</button>':''}<button data-a="def">섹션 순서대로</button>${parS((window.AR0S||{}).s).length?'<button data-a="off" class="dl">진행표 끄기</button>':''}</div>`}`:''}
+  ${!ro&&prevOf()?`<div class="arb2"><button data-a="prev">↩︎ 이전 진행표로 되돌리기 <small>(${esc2(parO(prevOf().o,parS(prevOf().s)).map(([n,l])=>n+(l?'('+l+')':'')).join('-'))})</small></button></div>`:''}
+  ${!ro&&!S.length&&dirty()?'<div class="arb2"><button data-a="cancel">바꾼 것 취소</button></div>':''}`};
+ const esc2=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+ const arOpen=()=>{const A=window.AR||{};wS=parS(A.s);wO=wS.length?parO(A.o,wS):[];sel=null;drawAr()};
+ $('arb').onclick=()=>{if($('arw')){$('arw').remove();return}arOpen()};
+ async function arSave(obj){if(window.AR_BAND){const r=await fetch(RDBB+BANDC+'/ar/'+SONG+'.json',{method:obj?'PUT':'DELETE',body:obj?JSON.stringify(obj):undefined}).catch(()=>null);if(!r||!r.ok){$('st').textContent='⚠️ 진행표 저장 못 했어요';return false}}
+  else{try{obj?localStorage.setItem(ARK,JSON.stringify(obj)):localStorage.removeItem(ARK)}catch(e){}}return true}
+ async function arClick(e){const b=e.target.closest('button');if(!b)return;const a=b.dataset.a,O=wO;
+  if(a==='x'||a==='cancel'){if(a==='x'&&dirty()&&!confirm('저장하지 않은 진행표 변경을 버릴까요?'))return;$('arw').remove();window.AR=window.AR0S;retex();if(a==='cancel')$('st').textContent='진행표 변경을 취소했어요';return}
+  if(a==='prev'){const v=prevOf();if(!v||!confirm('이전 진행표로 되돌릴까요?'))return;const cur=window.AR0S||{},obj={s:v.s,o:v.o||'',tr:+cur.tr||0,t:Date.now(),p:JSON.stringify({s:cur.s||'',o:cur.o||''})};
+   if(await arSave(obj)){window.AR=window.AR0S=obj;$('arw').remove();retex();arL();$('st').textContent='↩︎ 이전 진행표로 되돌렸어요'}return}
+  if(a==='mark'){$('arw').remove();mark=true;wS0=wS.map(x=>[...x]);arPreview('');const m=document.createElement('div');m.id='arm';m.innerHTML='✂️ 섹션이 <b>시작하는 마디</b>를 누르세요<button data-a="done">완료</button><button data-a="undo" class="u">취소</button>';document.body.appendChild(m);
+   m.onclick=ev=>{if(ev.target.dataset.a==='undo'){wS=wS0;ev.target.dataset.a='done'}if(ev.target.dataset.a==='done'){mark=false;m.remove();const names=wS.map(x=>x[1]);wO=wO.filter(([n])=>names.includes(n));if(!wO.length)wO=wS.map(x=>[x[1],0]);sel=null;arPreview();drawAr()}};return}
+  if(a==='sel'){sel=sel===+b.dataset.j?null:+b.dataset.j;drawAr();return}
+  if(a==='add'){O.push([b.dataset.n,0]);sel=O.length-1}
+  if(a==='mv'&&sel!=null){const j=sel+ +b.dataset.v;if(j<0||j>=O.length)return;[O[sel],O[j]]=[O[j],O[sel]];sel=j}
+  if(a==='dup'&&sel!=null){O.splice(sel+1,0,[...O[sel]]);sel++}
+  if(a==='len'&&sel!=null)O[sel][1]=+b.dataset.v;
+  if(a==='del'&&sel!=null){O.splice(sel,1);sel=null}
+  if(a==='def'){wO=wS.map(x=>[x[1],0]);sel=null}
+  if(a==='off'){if(!confirm('진행표를 끌까요? (원래 악보로 — «이전 진행표로 되돌리기»로 다시 켤 수 있어요)'))return;const cur=window.AR0S||{},obj={s:'',o:'',tr:+cur.tr||0,t:Date.now(),p:JSON.stringify({s:cur.s||'',o:cur.o||''})};if(await arSave(obj)){window.AR=window.AR0S=obj;$('arw').remove();retex();arL();$('st').textContent='진행표를 껐어요'}return}
+  if(a==='save'){const cur=window.AR0S||{},obj={s:sStr(wS),o:oStr(wO),tr:+cur.tr||0,t:Date.now(),...(cur.s?{p:JSON.stringify({s:cur.s,o:cur.o||''})}:cur.p?{p:cur.p}:{})};if(await arSave(obj)){window.AR=window.AR0S=obj;$('arw').remove();retex();arL();$('st').textContent=window.AR_BAND?'🧩 진행표 저장 — 밴드 모두 이 순서로 봐요':'🧩 진행표 저장'}return}
+  arPreview();drawAr()}
+ window.AR0S=window.AR;
+ document.addEventListener('pointerdown',e=>{const d=$('tpw');if(d&&!d.contains(e.target)&&!$('tp').contains(e.target))d.remove()},true); // 조옮김 창: 바깥 누르면 닫힘
+ // 섹션 나누기: 악보 마디를 누르면 이름 고르기
+ $('at').addEventListener('click',e=>{if(!mark)return;const lb=api.renderer.boundsLookup,sf=$('at').querySelector('.at-surface');if(!lb||!sf)return;const r=sf.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let hit=null;
+  for(const sy of lb.staffSystems)for(const mb of sy.bars){const v=mb.realBounds||mb.visualBounds;if(x>=v.x&&x<=v.x+v.w&&y>=v.y&&y<=v.y+v.h)hit=mb.index}
+  if(hit==null)return;e.stopPropagation();const bi=window.BIDX?window.BIDX[hit]:hit,ex=wS.find(x=>x[0]===bi);
+  const SUG=['ITR','A','A2','B','B2','C','C1','C2','D','간주','OUT'],used=wS.map(x=>x[1]);
+  let p=$('arn');if(p)p.remove();p=document.createElement('div');p.id='arn';
+  p.innerHTML=`<b>${(window.BASE?window.BASE[bi]:bi)+1}번 마디부터</b> 섹션 이름<div class="pal">${SUG.map(n=>`<button data-n="${n}" ${used.includes(n)&&(!ex||ex[1]!==n)?'disabled':''}>${n}</button>`).join('')}</div><small class="arlg">ITR 인트로 · A 1절 · B 프리코러스 · C 후렴 · D 브릿지 · OUT 끝맺음 · 숫자(A2·C1)는 «같은 부분인데 조금 다른 버전»</small><input id="arni" maxlength="8" placeholder="직접 (예: 브릿지)"><div class="arb2"><button data-n="#">이름 넣기</button>${ex?'<button data-n="-" class="dl">여기 나누기 지우기</button>':''}<button data-n="x">닫기</button></div>`;
+  document.body.appendChild(p);p.onclick=ev=>{const n0=ev.target.dataset&&ev.target.dataset.n;if(!n0)return;if(n0==='x'){p.remove();return}
+   wS=wS.filter(x=>x[0]!==bi);if(n0!=='-'){const n=(n0==='#'?$('arni').value.trim():n0).replace(/[,:]/g,'');if(!n)return;if(wS.some(x=>x[1]===n)){alert('같은 이름이 있어요');return}wS.push([bi,n]);wS.sort((a,b)=>a[0]-b[0])}
+   p.remove();arPreview('')}},true);
+ // 노래방: 반주 켜면 다른 세션 소리 + 보컬은 내 멜로디 작게(길잡이). 합주방에 있으면 반주 끔(각자 소리)
+ // 🔊 음량(10/28 «음량 조절도 있으면 좋겠네»): 전체·내 파트·반주(다른 세션) 따로 — 기기에 기억(at_vol)
+ const VOL=(()=>{const d={m:1,me:1,mr:1};try{return Object.assign(d,JSON.parse(localStorage.getItem('at_vol'))||{})}catch(e){return d}})();let VG=1;
+ const applyVol=window.__applyVol=()=>{api.masterVolume=mute?0:VOL.m;const sc=api.score;if(!sc)return;const n=nMR||sc.tracks.length;
+  try{api.changeTrackVolume(sc.tracks.slice(0,n),VOL.me*VG);if(nMR)api.changeTrackVolume(sc.tracks.slice(nMR),VOL.mr)}catch(e){}};
+ // ── 12/11 «스트로크 방향이나 엑센트도 같이 — 자꾸 앱을 안 보고 유튜브를 보게 돼»: 기타 줄에 피킹 방향(⊓ 다운 / V 업)과 강세(>)를 자동으로 표시
+ //  방향: 파워코드(낮은 줄 2~3음) = 모두 다운 · 그 밖 = 박 위치 기준 교대(8분이면 정박 ⊓·엇박 V, 16분이 섞인 마디는 16분 단위) · 셋잇단 등 격자 밖은 표시 안 함
+ //  강세: 한 마디 안 8분 1·4·7번째 자리에 소리가 다 있으면(3+3+2 리듬) 그 셋 + 엇박에서 시작해 4분음표 이상 끄는 음(당김음). 끄기 = localStorage at_pk='0'
+ api.scoreLoaded.on(sc=>{try{if(localStorage.getItem('at_pk')!=='1')return;const M=alphaTab.model; // 12/11 «유튜브 스트로크랑 다르게 그린 것 같아, 읽은 거만» → 자동 규칙은 꺼 둠(at_pk='1'일 때만)
+  sc.tracks.forEach(t=>{if(t.staves.some(st=>st.isPercussion)||!t.staves.some(st=>st.tuning&&st.tuning.length===6))return;
+   t.staves.forEach(st=>st.bars.forEach(bar=>{const mb=bar.masterBar,len=mb.calculateDuration(),bs=[];
+    bar.voices.forEach(v=>v.beats.forEach(b=>{if(b.isRest||!b.notes.length||b.notes.every(n=>n.isTieDestination))return;bs.push(b)}));if(!bs.length)return;
+    const P=b=>b.playbackStart,g16=bs.some(b=>P(b)%480!==0),u=g16?240:480,on=new Set(bs.map(P));
+    const tres=len===3840&&on.has(0)&&on.has(1440)&&on.has(2880);
+    const dense=bs.length>=6,tabOnly=st.showStandardNotation===false; // 듬성듬성한 단음 멜로디(리드)는 손 가는 대로라 표시 안 함 — 코드·파워코드·촘촘한 리프만
+    bs.forEach(b=>{const p=P(b),ch=b.notes.length>=2;if(!ch&&!dense)return;const pw=ch&&b.notes.length<=3&&b.notes.every(n=>n.realValue<60);
+     if(p%u===0&&b.pickStroke===M.PickStroke.None)b.pickStroke=pw?M.PickStroke.Down:((p/u)%2===0?M.PickStroke.Down:M.PickStroke.Up);
+     const acc=(tres&&(p===0||p===1440||p===2880))||(p%960!==0&&p%240===0&&b.playbackDuration>=960);
+     if(!acc)return;b.notes.forEach(n=>{if(!n.isTieDestination&&n.accentuated===M.AccentuationType.None)n.accentuated=M.AccentuationType.Normal});
+     if(tabOnly&&!b.text)b.text='>'})}))})}catch(e){console.warn('pick',e)}}); // 탭만 보는 줄은 강세 기호가 안 그려져서 글자 «>»로
+ api.scoreLoaded.on(()=>setTimeout(applyVol,0));
+ const applyMR=window.__applyMR=()=>{const sc=api.score;if(!sc||!nMR)return;let jam=JAM;try{jam=!!room}catch(e){}const on=jam?MRJ:MR; // 합주방에선 따로(기본 끔) — 멀리 떨어져 연습할 때만 켬(10/27)
+  try{api.changeTrackMute(sc.tracks.slice(nMR),!on);VG=PART==='vocal'&&on?0.6:1;applyVol();
+   // 빈 파트 채우기(10/28 «합주하는데 드럼 소리가 안 나»): 방에 아무도 안 맡은 파트는 한 기기(대표)만 소리를 냄
+   const F=jam&&!on&&window.__fill||[];if(F.length)api.changeTrackMute(sc.tracks.slice(nMR).filter(t=>F.includes(TPN[t.name])),false)}catch(e){}
+  BL('mr','mr',on?'반주 켬':'반주');$('mr').classList.toggle('on',on);$('mr').title=jam?(on?'합주방: 다른 파트 반주 깔림 — 멀리 떨어져 연습할 때 (누르면 끔)':'합주방: 내 파트 소리만 (멀리 떨어져 있으면 눌러서 다른 파트 반주도)'):on?'다른 세션 소리 같이 (누르면 내 파트만)':'내 파트만 (누르면 다른 세션 소리도 같이 — 노래방처럼)'};
+ api.scoreLoaded.on(()=>setTimeout(applyMR,0));
+ if(voc)api.scoreLoaded.on(sc=>{try{api.changeTrackMute([sc.tracks[0]],true)}catch(e){}});
+ // ── 12/10 «플레이 누르면 준비박자 4박자는 주고 시작»: 지금 자리의 빠르기·박자로 딸깍 4번(3/4면 3번) 뒤 시작. 첫 박은 높은 소리 + 화면 큰 숫자
+ //  합주방은 모두 같은 시각에 세도록 run.ci(준비박자 길이 ms)·run.cn(박 수)를 함께 보내고, 각 기기가 run.at 앞에서 스스로 센다(옛 버전 기기는 그냥 run.at에 시작)
+ const CIon=()=>{try{return localStorage.getItem('at_ci')!=='0'}catch(e){return true}};
+ const ciInfo=()=>{let tempo=api.score&&api.score.tempo||120,num=4,den=4;try{const tc=api.tickCache,tr=new Set(api.tracks.map(t=>t.index)),r=tc&&tc.findBeat(tr,api.tickPosition),idx=r?r.masterBar.masterBar.index:0,mb=api.score.masterBars;
+   for(let i=0;i<=idx&&i<mb.length;i++){const a=mb[i].tempoAutomations||(mb[i].tempoAutomation?[mb[i].tempoAutomation]:[]);a.forEach(x=>{if(x&&x.value>0)tempo=x.value})}
+   num=mb[idx].timeSignatureNumerator;den=mb[idx].timeSignatureDenominator}catch(e){}
+  const n=den===4&&num>=2&&num<=4?(num===2?4:num):4,beat=60000/tempo/(api.playbackSpeed||1);return {n,beat:Math.round(beat),ms:Math.round(n*beat)}};
+ let ciTok=0;const ciBig=t=>{let b=$('cibig');if(!t){if(b)b.remove();return}if(!b){b=document.createElement('div');b.id='cibig';b.style.cssText='position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);z-index:98;font:900 min(30vw,180px)/1 -apple-system,system-ui,sans-serif;color:#5EC4BE;text-shadow:0 6px 30px #000a;pointer-events:none';document.body.appendChild(b)}b.textContent=t};
+ // startAt = 첫 박이 울릴 시각(performance.now 기준) — 박마다 setTimeout으로 숫자 바꾸고, 소리는 소리 장치 시계로 미리 예약(밀리지 않게)
+ const countIn=window.__countIn=(n,beat,startAt,done)=>{const tok=++ciTok,c=actx();
+  for(let k=0;k<n;k++){const at=startAt+k*beat,dl=at-performance.now();if(dl<-30)continue;
+   try{if(c&&c.state==='running'){const t=c.currentTime+Math.max(0,dl)/1000,o=c.createOscillator(),g=c.createGain();o.frequency.value=k===0?1568:1046;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.6*(VOL.m||1),t+0.003);g.gain.exponentialRampToValueAtTime(0.0001,t+0.08);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+0.1)}}catch(e){}
+   setTimeout(()=>{if(tok===ciTok)ciBig(String(k+1))},Math.max(0,dl))}
+  setTimeout(()=>{if(tok!==ciTok)return;ciBig('');if(done)done()},Math.max(0,startAt+n*beat-performance.now()))};
+ const ciStop=window.__ciStop=()=>{ciTok++;ciBig('')};
+ const soloPP=window.soloPP=()=>{if(!api.isReadyForPlayback&&api.playerState!==1){wantPlay=!wantPlay;$('st').textContent=wantPlay?'🎵 소리 준비 중 — 끝나면 바로 시작해요':'';$('p').classList.toggle('on',wantPlay);return}
+  if($('cibig')){ciStop();return} // 세는 중에 다시 누르면 취소
+  if(api.playerState!==1&&CIon()){try{const yon=typeof yp!=='undefined'&&yp&&$('yt').classList.contains('on');if(!yon){const c=actx();if(c&&c.resume&&c.state!=='running')c.resume().catch(()=>{});const i=ciInfo();countIn(i.n,i.beat,performance.now()+120,()=>api.play());return}}catch(e){}}
+  api.playPause()};$('p').onclick=soloPP;$('h').onclick=()=>api.stop();
+ // ── 11/12 «재생 누르고 바로 멈췄던 곳으로 재생바가 돌아가» + «컴에선 스페이스바 재생·멈춤, 방향키로 재생바 이동(멈춤일 때만)»
+ //  멈춤 중 자리(방향키·악보 누르기로 옮긴 곳 포함)를 기억 → ▶ 직후 1.2초 안에 다른 자리로 튀면 그 자리로 되돌려 놓고, 기기 정보를 0000/dbg_solo에 남김
+ {let want=-1,guard=0,fixN=0,t0=0;const T=()=>api.tickPosition;
+  api.playerStateChanged.on(e=>{if(e.state===1){if(want<0)want=T();t0=performance.now();guard=t0+1200;fixN=0}else setTimeout(()=>{if(api.playerState!==1)want=T()},0)});
+  api.playerPositionChanged.on(e=>{if(api.playerState!==1){if(e.isSeek)want=e.currentTick;return}
+   if(want<0||performance.now()>guard)return;try{if(room||(yp&&$('yt').classList.contains('on')))return}catch(x){}const d=e.currentTick-want-Math.max(0,performance.now()-t0)*960*(e.modifiedTempo||120)/60000; // 흐른 시간만큼 간 건 정상
+   if((d<-480||d>1920)&&fixN<2){fixN++;const from=e.currentTick,to=want;api.tickPosition=to;
+    try{fetch('https://matchmaker-28187-default-rtdb.asia-southeast1.firebasedatabase.app/band_play/0000/dbg/s'+String(cid).slice(0,10)+'.json',{method:'PUT',body:JSON.stringify(JSON.stringify({solo:1,at:new Date().toISOString(),v:ATVER,ua:navigator.userAgent.slice(0,120),s:SONG,p:PART,from,to,even:EVEN}))}).catch(()=>{})}catch(x){}}});
+  // 방향키: ←→ 한 박(음표) · ↑↓ 윗줄·아랫줄 첫 마디(11/12 «위 아래 방향키는 윗줄로 이동») — 멈춤일 때만. 스페이스 = ▶/⏸ (입력칸에 쓰는 중이면 안 함)
+  const step=(dir,bar)=>{const tc=api.tickCache;if(!tc||!api.score)return;const tr=new Set(api.tracks.map(t=>t.index)),t=T(),r=tc.findBeat(tr,t);if(!r)return;let n=t;
+   if(bar){const lb=api.renderer.boundsLookup,ss=lb&&lb.staffSystems||[],bi=r.masterBar.masterBar.index,i=ss.findIndex(y=>y.bars.some(m=>m.index===bi)),tg=ss[i+dir];if(!tg)return;
+    const j=tg.bars[0].index,L=tc.masterBars.filter(m=>m.masterBar.index===j);if(!L.length)return; // 도돌이로 같은 마디가 여러 번이면 지금 자리에서 그 방향 가장 가까운 것
+    const c=dir>0?L.find(m=>m.start>t):[...L].reverse().find(m=>m.start<t);n=(c||L[dir>0?L.length-1:0]).start}
+   else if(dir>0)n=r.start+r.tickDuration;else if(t-r.start>60)n=r.start;else{const pr=r.start>0&&tc.findBeat(tr,r.start-1);n=pr?pr.start:0}
+   const end=tc.masterBars.length?tc.masterBars[tc.masterBars.length-1].end:n;n=Math.max(0,Math.min(end-1,n));api.tickPosition=n;want=n;try{window.__cx&&window.__cx(n)}catch(x){}};
+  addEventListener('keydown',e=>{const el=e.target;if(e.metaKey||e.ctrlKey||e.altKey||(el&&(el.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))))return;
+   if(e.code==='Space'){e.preventDefault();if(el&&el.blur&&el!==document.body)el.blur();$('p').onclick();return}
+   const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[-1,1],ArrowDown:[1,1]}[e.key];if(!k)return;e.preventDefault();if(api.playerState===1)return;step(k[0],k[1])})}
+ let S=d=>{sp=Math.max(0.5,Math.min(1.5,Math.round((sp+d)*20)/20));api.playbackSpeed=sp;$('sp').textContent=Math.round(sp*100)+'%'};
+ $('dn').onclick=()=>S(-0.05);$('up').onclick=()=>S(0.05);
+ const mtL=()=>{BL('mt',mute||!VOL.m?'mute':'spk','소리');$('mt').classList.toggle('on',mute)};mtL();
+ $('mt').onclick=()=>{let d=$('vw');if(d){d.remove();return}d=document.createElement('div');d.id='vw';
+  const row=(k,t)=>`<label><span>${t}</span><input type="range" min="0" max="150" step="5" value="${Math.round(VOL[k]*100)}" data-k="${k}"><b>${Math.round(VOL[k]*100)}%</b></label>`;
+  d.innerHTML=`<div class="arh"><b>🔊 음량</b><span style="flex:1"></span><button class="arx" data-x aria-label="닫기">✕</button></div>`+row('m','전체')+row('me','내 파트')+(nMR?row('mr','반주'):'')+
+   `<button class="vm${mute?' on':''}">${mute?'🔇 음소거 중 — 누르면 소리 켬':'🔇 음소거'}</button><small>반주 = 다른 세션 소리(반주 켰을 때) · 100% 넘기면 더 크게 · 이 기기에 기억</small>`;
+  d.oninput=e=>{const r=e.target;if(r.type!=='range')return;VOL[r.dataset.k]=r.value/100;r.nextElementSibling.textContent=r.value+'%';applyVol();mtL();try{localStorage.setItem('at_vol',JSON.stringify(VOL))}catch(x){}};
+  d.onclick=e=>{if(e.target.closest('[data-x]')){d.remove();return}const b=e.target.closest('.vm');if(!b)return;mute=!mute;applyVol();mtL();b.classList.toggle('on',mute);b.textContent=mute?'🔇 음소거 중 — 누르면 소리 켬':'🔇 음소거'};
+  document.body.appendChild(d)};
+ document.addEventListener('pointerdown',e=>{const d=$('vw');if(d&&!d.contains(e.target)&&!$('mt').contains(e.target))d.remove()},true);
+
+
+ // ── 합주 방: 같은 방 코드면 누가 ▶를 눌러도 모두 같은 순간에 같은 자리에서 시작(각자 자기 파트 악보). 10/25 «합주하듯이 활용 가능?»
+ // band_play/{코드}/at = {on, at(서버 ms 시작 시각), tp(시작 위치 ms), sp(속도), song, by} — 기존 합주 화면(run)과 따로 둠
+ const RDB='https://matchmaker-28187-default-rtdb.asia-southeast1.firebasedatabase.app/band_play/';
+ const LG=k=>{try{return JSON.parse(localStorage.getItem('band_play_'+k))}catch(e){return null}},LSet=(k,v)=>{try{localStorage.setItem('band_play_'+k,JSON.stringify(v))}catch(e){}};
+ let room=null,es=null,off2=0,run=null,startT=0,drift=0,cid=LG('cid');if(!cid){cid=Math.random().toString(36).slice(2,10);LSet('cid',cid)}
+ const sNow=()=>Date.now()+off2;
+ async function clockSync(){let best=1e9;for(let k=0;k<4;k++){try{const a=Date.now();const r=await fetch(RDB+room+'/ping/'+cid+'.json',{method:'PUT',body:'{".sv":"timestamp"}'});const v=await r.json(),b=Date.now();if(b-a<best){best=b-a;off2=v-(a+b)/2}}catch(e){}}}
+ const put=v=>fetch(RDB+room+'/at.json',{method:'PUT',body:JSON.stringify(v)}).catch(()=>{$('st').textContent='⚠️ 인터넷 연결을 확인해 주세요'});
+ // 12/10 고침: alphaTab의 timePosition은 «빠르기를 반영해 늘어난 시간축»(90%면 곡 전체가 길어짐) → 실제 1ms에 1ms씩 감. 전엔 ×빠르기를 곱해
+ //  100%가 아니면 모든 기기가 1초에 (1−빠르기)만큼씩 앞서 나가 몇 초마다 제각각 자리 옮김(소리 튐)이 반복됨(5281 방 12/10 기록: 1초에 50ms = 95%)
+ const want=()=>run.tp+(sNow()-run.at)
+ // 기기 지연 메우기(10/28 기록: 아이패드 앱이 처음부터 끝까지 늘 −77ms) — 소리 장치마다 출력이 늦는 만큼(LEAD) 미리 출발. 합주 중 재서 기기에 기억(at_lead)
+ let LEAD=(()=>{try{return Math.max(0,Math.min(300,+localStorage.getItem('at_lead')||0))}catch(e){return 0}})();;
+ let applied='';window.__reapply=()=>{if(run&&run.on){applied='';apply()}};function apply(){const sig=JSON.stringify(run);if(sig===applied&&run&&run.on)return;applied=sig; // 같은 신호가 다시 오면(연결 다시 맺을 때) 또 옮기지 않음
+ clearTimeout(startT);clearInterval(drift);if(!run)return;
+  if(run.song&&run.song!==SONG){$('st').textContent='방에서 다른 곡을 연주 중이에요';return}
+  if(!run.on){ciStop();if(api.playerState===1)api.pause();api.timePosition=run.tp||0;$('st').textContent='';return}
+  sp=run.sp||1;if(api.playbackSpeed!==sp)api.playbackSpeed=sp;$('sp').textContent=Math.round(sp*100)+'%';
+  const d=run.at-sNow();
+  // 받는 쪽은 기다리는 동안 미리 그 자리로 가 둔다 → 시작 순간엔 다시 옮기지 않고 ▶만(옮기면 소리 준비하느라 버벅임, 10/26 «아이패드에서 누르면 폰이 버벅»)
+  if(d>0){if(api.playerState===1)api.pause();api.timePosition=run.tp;$('st').textContent='🎵 함께 시작!';if(run.ci>0&&run.cn>0){const bt=run.ci/run.cn;countIn(run.cn,bt,performance.now()+d-run.ci,null)}startT=setTimeout(()=>{const w=want()+LEAD;if(Math.abs(w-api.timePosition)>120)api.timePosition=w;api.play();$('st').textContent=''},Math.max(0,d-LEAD))}
+  else{api.timePosition=want()+LEAD;api.play()}
+  // 어긋남 바로잡기(10/27 측정: 기기 2대 3초 만에 «자리 옮김» 30번 — 0.5초마다 빠르기를 다시 넣었는데, alphaTab은 빠르기를 넣을 때마다
+  //  소리를 처음부터 다시 준비함 = 버벅임). → 빠르기는 건드리지 않고, 0.15초 넘게 어긋난 게 3번 연속(1.5초) 확인될 때만 한 번 옮기고 6초 쉼
+  let miss=0,hold=performance.now()+2500,ds=[],fixN=0;drift=setInterval(()=>{
+   if(!(run&&run.on&&sNow()>run.at+1500&&api.playerState===1&&lastPos)||performance.now()<hold){miss=0;return}
+   {const c=actx();if(c&&c.state!=='running'){miss=0;window.__auAsk();return}}
+   const now=lastPos.t+(performance.now()-lastPos.at),d=now-want();
+   if(Math.abs(d)>150){ds=[];if(++miss>=3){api.timePosition=want()+LEAD;miss=0;lastPos=null;hold=performance.now()+6000;window.__resync=(window.__resync||0)+1}}else{miss=0;
+    // 일정하게 늦거나 빠르면(4초 평균 25ms 넘게) 그만큼 LEAD를 고치고, 40ms 넘으면 한 번 옮겨 맞춤(합주 한 번에 최대 2번)
+    ds.push(d);if(ds.length>=8){const av=ds.reduce((a,b)=>a+b,0)/ds.length;ds=[];if(Math.abs(av)>25){LEAD=Math.round(Math.max(0,Math.min(300,LEAD-av)));try{localStorage.setItem('at_lead',LEAD)}catch(e){}window.__lead=LEAD;
+     if(Math.abs(av)>40&&fixN<2){fixN++;api.timePosition=want()+LEAD;lastPos=null;hold=performance.now()+3000}}}}},500)}
+ // 아이폰은 화면을 직접 누르기 전엔 소리 장치를 못 켬 → 다른 기기가 ▶ 누르면 이 기기 시계가 멈춰 재생바가 까딱까딱(10/27 5281 방 기록: ctx=suspended 동안만 발생)
+ //  → 크게 «눌러서 합주 따라가기»를 띄우고, 누르면 깨워서 지금 자리로 다시 맞춤
+ window.__auAsk=()=>{if($('auask'))return true;const b=document.createElement('button');b.id='auask';b.textContent='🔊 눌러서 합주 따라가기';
+  b.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99;padding:18px 26px;border-radius:16px;border:0;background:#ff4757;color:#fff;font:700 20px -apple-system,system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.35)';
+  b.onclick=()=>{unlock();const c=actx();const go=()=>{b.remove();if(window.__reapply)window.__reapply()};if(c&&c.resume)c.resume().then(go,go);else go()};document.body.appendChild(b);return true};
+ setInterval(()=>{const c=actx();if(room&&run&&run.on&&sNow()>run.at&&c&&c.state!=='running')window.__auAsk();else if(c&&c.state==='running'&&$('auask'))$('auask').remove()},700);
+ let lastPos=null,posN=0,seekN=0;api.playerPositionChanged.on(e=>{lastPos={t:e.currentTime,at:performance.now()};posN++;if(e.isSeek)seekN++});
+ // 합주 진단 기록(10/27 «악기 바꾸고 다시 했더니 아이폰이 까딱»): 합주 중 1초마다 어긋남·되감김·소리 밀림을 모아 3초마다 방 dbg/{기기}에 남김
+ {let L=[],t0=0;setInterval(()=>{if(!room||!run||!run.on||sNow()<run.at){return}
+   const now=lastPos?lastPos.t+(performance.now()-lastPos.at):null,c=api.player&&api.player.output&&api.player.output.context;
+   L.push([Math.round((sNow()-run.at)/100)/10,now==null?null:Math.round(now-want()),Math.round(api.timePosition-want()),api.playerState,posN,seekN,window.__resync||0,window.__kick||0,window.__dbgC?window.__dbgC.back:0,window.__dbgC?window.__dbgC.jank:0,c?c.state[0]:'-']);posN=0;
+   if(L.length>90)L.shift();
+   if(Date.now()-t0>3000){t0=Date.now();const v={ver:ATVER,ua:navigator.userAgent.slice(0,90),part:PART,ord:!!window.ORD,even:typeof EVEN!=='undefined'?EVEN:null,off2:Math.round(off2),run:{at:run.at,tp:run.tp,by:run.by},me:cid,k:'t,dLast,dPos,st,posEv,seek,resync,kick,back,jank,ctx',lead:LEAD,sp:run.sp,err:(window.__errs||[]).slice(-6),nat:!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()),pl:(()=>{try{return [api.isReadyForPlayback,api.playerState,Math.round(api.timePosition),api.player&&api.player.output&&api.player.output.constructor&&api.player.output.constructor.name,typeof AudioWorkletNode,api.settings.player.outputMode]}catch(e){return String(e)}})(),L:L.slice(-25)};
+    const bd=JSON.stringify(JSON.stringify(Object.assign(v,{room})).slice(0,5900));fetch(RDB+room+'/dbg/'+cid+'.json',{method:'PUT',body:bd}).catch(()=>{});if(room!=='0000')fetch(RDB+'0000/dbg/'+cid+'.json',{method:'PUT',body:bd}).catch(()=>{})}},1000)} // 0000 = 모아 보는 곳
+ async function join(c){room=c;if(window.__applyMR)window.__applyMR();setTimeout(fillChk,2500);LSet('room',c);LSet('jr',c);$('rbox').hidden=true;if(typeof barName==='function')barName();else{BL('rm','back','합주방 '+c);$('rm').classList.add('on')}await clockSync();
+  if(es)es.close();es=new EventSource(RDB+c+'/at.json');es.addEventListener('put',e=>{const m=JSON.parse(e.data);if(m.path==='/')run=m.data;else if(run){run[m.path.slice(1)]=m.data}apply()})}
+ // 합주방(=밴드 코드) 멤버 줄의 최근 접속(t, 1분마다 갱신)+이 방 ping으로 «지금 방에 있는 기기» → 맡은 파트를 빼고 남는 파트는 번호가 가장 앞인 기기가 채움
+ const PARTS=['vocal','g1','g2','g3','bass','keys','drums'],PNK={vocal:'보컬',g1:'기타1',g2:'기타2',g3:'기타3',bass:'베이스',keys:'키보드',drums:'드럼'};
+ async function fillChk(){let f=[];if(room){try{const [m,pg]=await Promise.all(['m','ping'].map(x=>fetch(RDB+room+'/'+x+'.json').then(r=>r.json())));
+   if(m){const now=Date.now()+off2,act=Object.keys(m).filter(c=>c!==cid&&m[c]&&m[c].t>now-150000&&pg&&pg[c]>now-12*3600e3);
+    const cov=new Set([PART,...act.map(c=>m[c].part)]);if([cid,...act].sort()[0]===cid)f=PARTS.filter(p=>!cov.has(p))}}catch(e){}}
+  const old=(window.__fill||[]).join();window.__fill=f;if(f.join()!==old){if(window.__applyMR)window.__applyMR();if(f.length)$('st').textContent='🥁 방에 없는 파트('+f.map(p=>PNK[p]).join('·')+')는 이 기기가 반주해요'}}
+ setInterval(fillChk,15000);window.__fillChk=fillChk;
+ function leave(){setTimeout(()=>window.__applyMR&&window.__applyMR(),0);if(es)es.close();es=null;room=null;run=null;LSet('room',null);clearTimeout(startT);clearInterval(drift);if(typeof barName==='function')barName()}
+ $('rm').onclick=()=>{if(room){leave();return}const b=$('rbox');b.hidden=!b.hidden;if(!b.hidden){$('rcode').value=LG('room')||'';$('rcode').focus()}};
+ $('rgo').onclick=()=>{const c=$('rcode').value.trim();if(!/^\d{4}$/.test(c)){$('st').textContent='코드 4자리를 넣어 주세요';return}join(c)};
+ const go=(tp,sp2,noCi)=>{const i=CIon()&&!noCi?ciInfo():{n:0,ms:0};return put({on:true,at:Math.round(sNow()+1500+i.ms),tp:Math.max(0,tp),sp:sp2,song:SONG,by:cid,ci:i.ms,cn:i.n})};
+ $('p').onclick=()=>{if(!room)return soloPP();if(run&&run.on&&run.song===SONG)put({on:false,tp:Math.round(api.timePosition),song:SONG,by:cid});else go(api.timePosition,sp)};
+ $('h').onclick=()=>{if(!room)return api.stop();put({on:false,tp:0,song:SONG,by:cid})};
+ // 12/14 «합주 중 아이패드로 악보를 누르면 거기서부터» — 합주 모드에선 눌러 옮긴 자리가 «합주 위치 맞추기»에 1~2초 만에 되돌려졌음.
+ //  → 재생 중 악보(음표·마디)를 누르면 그 자리를 방 전체의 새 기준으로 보냄(지금 바로 이어서, 카운트인 없이). 멈춤 중엔 커서만 옮기고 ▶ 때 거기서 시작(원래대로)
+ {let tapT=0;api.beatMouseUp.on(()=>{if(room&&run&&run.on&&run.song===SONG&&sNow()>run.at)tapT=performance.now()+1500});
+  api.playerPositionChanged.on(e=>{if(!e.isSeek||!tapT||performance.now()>tapT)return;tapT=0;if(!(room&&run&&run.on&&run.song===SONG))return;
+   const v={on:true,at:Math.round(sNow()),tp:Math.round(e.currentTime),sp:run.sp||sp,song:SONG,by:cid,ci:0,cn:0};run=v;apply();put(v);$('st').textContent='👆 여기서부터 — 방 전체가 따라와요';setTimeout(()=>{if($('st').textContent.startsWith('👆'))$('st').textContent=''},2500)})}
+ const S0=S;S=d=>{const o=sp,on=room&&run&&run.on,w=on?want():0;S0(d);if(on)go(w*o/sp,sp,1)}; // 빠르기가 바뀌면 시간축도 바뀜(o/sp배)
+ $('dn').onclick=()=>S(-0.05);$('up').onclick=()=>S(0.05);
+ // ── 🎸 밴드(10/26 «밴드 개설하고 가입하면 매번 방 번호 넣을 필요 없잖아») — 밴드 = 늘 같은 합주 방. 한 번 가입하면 열 때마다 자동 입장
+ //   band_play/{코드}/band = {name, made, k} · 멤버 = band_play/{코드}/m/{기기} = {name, part, t}
+ let band=LG('band');const H=$('hc'),esc=t=>String(t||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+ const partOpts=v=>Object.entries(PN).map(([k,n])=>`<option value="${k}"${k===v?' selected':''}>${n}</option>`).join('');
+ const myPart=()=>(q.get('s')||'').split('_')[1]||localStorage.getItem('at_part')||'g1';
+ const link=c=>location.origin+location.pathname+'?k='+q.get('k')+'&b='+c;
+ const J=(u,o)=>fetch(RDB+u+'.json',o).then(r=>r.json());
+ // 같은 이름 줄이 여럿이면 가장 앞 번호 하나로 모음(band.html adopt와 같은 규칙)
+ let adopted='';const adopt=async()=>{if(!band||adopted===band.code)return;adopted=band.code;const m=await J(band.code+'/m').catch(()=>null)||{},nk=s=>String(s||'').replace(/\s+/g,'').toLowerCase();
+  const same=Object.keys(m).filter(k=>m[k]&&nk(m[k].name)===nk(band.me)).concat(cid).filter((k,i,a)=>a.indexOf(k)===i).sort((a,b)=>(b.length===12)-(a.length===12)||(a<b?-1:1));if(same.length<2)return;
+  same.slice(1).forEach(k=>fetch(RDB+band.code+'/m/'+k+'.json',{method:'DELETE'}).catch(()=>{}));if(same[0]!==cid){cid=same[0];LSet('cid',cid)}hello()};
+ function hello(){adopt();if(band)J(band.code+'/m/'+cid).then(v=>{if(v)J(band.code+'/m/'+cid,{method:'PATCH',body:JSON.stringify({name:band.me,part:band.part,t:{'.sv':'timestamp'}})})}).catch(()=>{})} // 가입 승인제(10/27): 멤버 줄은 band.html만 만들고 여기선 접속 시각만
+ setInterval(hello,60000);
+ function barName(){BL('rm','back',band?band.name:room?'합주방 '+room:'위밴드');$('bx').hidden=!band;
+  // 개인 연습 ↔ 합주(10/26 «개인연습도 가능하게 하고 합주도 가능하게»): 합주일 때만 ▶가 멤버 모두에게 같이 걸린다
+  const jr=band?band.code:LG('jr');$('md').hidden=!jr;const jam=!!room;$('mdS').classList.toggle('on',!jam);$('mdJ').classList.toggle('on',jam)}
+ function setMode(m){LSet('mode',m);if(m==='jam'){const c=band?band.code:LG('jr');if(c&&room!==c)join(c)}else if(room){leave()}barName();
+  $('st').textContent=m==='jam'?'👥 합주 모드 — ▶를 누르면 멤버 모두 같이 시작해요':'🎧 개인 연습 — 나만 재생돼요';setTimeout(()=>$('st').textContent='',3000)}
+ $('mdS').onclick=()=>setMode('solo');$('mdJ').onclick=()=>setMode('jam');
+ // 밴드 나가기 — 위 줄 🚪 버튼(10/26 «나가기 버튼이 필요하겠어»)과 밴드 화면 버튼 공용
+ function quit(){if(!band||!confirm(`«${band.name}»에서 나갈까요?`))return;fetch(RDB+band.code+'/m/'+cid+'.json',{method:'DELETE'}).catch(()=>{});band=null;LSet('band',null);LSet('jr',null);LSet('mode','solo');leave();barName();home()}
+ $('bx').onclick=quit;
+ function toPart(p){LSet('band',band);if(p&&p!==PART){const k=SONG+'_'+p;if([...$('pt').options].some(o=>o.value===k)){q.set('s',k);location.search=q.toString();return true}}return false}
+ function enter(b){band=b;LSet('band',b);try{localStorage.setItem('at_part',b.part)}catch(e){}if(LG('mode')==='jam'){if(room!==b.code)join(b.code)}else if(room)leave();hello();barName();$('home').classList.remove('on');toPart(b.part)}
+ async function members(){if(!band)return;const m=await J(band.code+'/m').catch(()=>null)||{},now=sNow();const el=$('mem');if(!el)return;
+  el.innerHTML=Object.values(m).filter(x=>x&&x.name&&x.t).sort((a,b)=>b.t-a.t).map(x=>`<span class="${now-x.t<150000?'on':''}">${esc(x.name)} · ${esc((PN[x.part]||'').replace(/^\S+ /,''))}</span>`).join('')||'<p>아직 아무도 없어요</p>'}
+ let memT=0;
+ // 밴드 만들기·가입·밴드 화면은 위밴드 앱(band.html) 한 곳에서만(10/27 «들어가는 순서가 다 이상해» — 악보 속 밴드 창이 따로 있었음)
+ function home(view){clearInterval(memT);location.href='band.html'+(view&&view.code?'#/join/'+view.code:band?'#/b/'+band.code+'/home':'#/');return;$('home').classList.add('on');
+  if(band&&!view){H.innerHTML=`<h2>🎸 ${esc(band.name)}</h2><p>밴드 코드 <span class="code">${band.code}</span></p><p><b>멤버</b> (● 지금 접속 중)</p><div class="mem" id="mem"></div>
+   <p>나: <b>${esc(band.me)}</b></p><select id="hp">${partOpts(band.part)}</select>
+   <button class="pri" id="hj">👥 합주하기</button><button id="hs">🎧 혼자 연습하기</button><button id="hi">📨 멤버 초대 링크 보내기</button><button class="sm" id="hx">밴드 나가기</button>`;
+   members();memT=setInterval(members,10000);
+   const pick=m=>{band.part=$('hp').value;hello();$('home').classList.remove('on');clearInterval(memT);setMode(m);toPart(band.part)};$('hs').onclick=()=>pick('solo');$('hj').onclick=()=>pick('jam');
+   $('hi').onclick=async()=>{const u=link(band.code),t=`🎸 «${band.name}» 위밴드 합주방 초대\n누르고 이름·파트만 넣으면 끝!\n${u}`;
+    try{if(navigator.share){await navigator.share({title:'위밴드 초대',text:t});return}}catch(e){if(e.name==='AbortError')return}
+    try{await navigator.clipboard.writeText(t);$('hi').textContent='✅ 복사됨 — 단톡방에 붙여넣기'}catch(e){prompt('복사해서 보내세요',u)}};
+   $('hx').onclick=quit;return}
+  if(view==='make'){H.innerHTML=`<h2>🎸 밴드 만들기</h2><input id="bn" placeholder="밴드 이름" maxlength="30"><input id="bm" placeholder="내 이름" maxlength="20"><select id="bp">${partOpts(myPart())}</select>
+   <button class="pri" id="bk">만들기</button><button class="sm" id="bb">← 뒤로</button>`;$('bb').onclick=()=>home('start');
+   $('bk').onclick=async()=>{const n=$('bn').value.trim(),me=$('bm').value.trim();if(!n||!me){$('bk').textContent='밴드 이름과 내 이름을 넣어 주세요';return}
+    $('bk').disabled=true;$('bk').textContent='만드는 중…';let c=null;
+    for(let i=0;i<15&&!c;i++){const t=String(1000+Math.floor(Math.random()*9000));const o=await fetch(RDB+t+'.json?shallow=true').then(r=>r.json()).catch(()=>1);if(o===null)c=t}
+    if(!c){$('bk').disabled=false;$('bk').textContent='⚠️ 다시 눌러 주세요';return}
+    await J(c+'/band',{method:'PUT',body:JSON.stringify({name:n,made:{'.sv':'timestamp'},k:q.get('k')})}).catch(()=>{});
+    enter({code:c,name:n,me,part:$('bp').value});home()};return}
+  if(view==='join'||view&&view.code){const c0=view.code||'';H.innerHTML=`<h2>🔗 밴드 가입</h2><input id="jc" inputmode="numeric" maxlength="4" placeholder="밴드 코드 4자리" value="${c0}"><p id="jn"></p>
+   <input id="jm" placeholder="내 이름" maxlength="20"><select id="jp">${partOpts(myPart())}</select><button class="pri" id="jk">가입하기</button><button class="sm" id="jb">← 뒤로</button>`;
+   let found=null;const look=async()=>{const c=$('jc').value.trim();found=null;$('jn').textContent='';if(!/^\d{4}$/.test(c))return;
+    const b=await J(c+'/band').catch(()=>null);if(b&&b.name){found={c,...b};$('jn').innerHTML=`🎸 <b>${esc(b.name)}</b> 밴드예요`}else $('jn').textContent='그런 밴드가 없어요 — 코드를 확인해 주세요'};
+   $('jc').oninput=look;look();$('jb').onclick=()=>home('start');
+   $('jk').onclick=async()=>{const me=$('jm').value.trim();if(!found){$('jk').textContent='밴드 코드를 확인해 주세요';return}if(!me){$('jk').textContent='내 이름을 넣어 주세요';return}
+    {const nk=s=>String(s||'').replace(/\s+/g,'').toLowerCase(),m=await J(found.c+'/m').catch(()=>null)||{};const hit=Object.entries(m).filter(([k,v])=>k!==cid&&v&&nk(v.name)===nk(me)).sort((a,b)=>(b[1].t||0)-(a[1].t||0))[0];
+     if(hit&&confirm(`이미 «${hit[1].name}»이 있어요.\n이 사람이 나예요? (확인 = 이어서 쓰기, 취소 = 새 멤버)`)){cid=hit[0];LSet('cid',cid)}} // 같은 이름이면 그 자리 이어 쓰기(멤버 쌓임 방지)
+    const b={code:found.c,name:found.name,me,part:$('jp').value};
+    if(found.k&&found.k!==q.get('k')){try{localStorage.setItem('at_k',found.k)}catch(e){}LSet('band',b);q.set('k',found.k);q.delete('b');location.search=q.toString();return}
+    enter(b);home()};return}
+  H.innerHTML=`<h2>🎸 위밴드</h2><p>밴드를 만들거나 가입하면, 다음부터는 열기만 해도 우리 밴드 합주방에 들어가요.</p>
+   <button class="pri" id="h1">🎸 밴드 만들기</button><button id="h2">🔗 초대받은 밴드 가입</button><button class="sm" id="h3">그냥 혼자 연습할게요</button>`;
+  $('h1').onclick=()=>home('make');$('h2').onclick=()=>home('join');$('h3').onclick=()=>{LSet('solo',1);$('home').classList.remove('on')}}
+ // 🎸 → 위밴드 앱(앱 홈·밴드 홈 band.html, 10/26)
+ $('rm').onclick=()=>{location.href='band.html'+(band?'#/b/'+band.code+'/home':'#/')};
+ // 연습 기록(10/26 «악보 보고 연습한 시간이 일정에 기록되면»): ▶ 중인 시간만 1초씩 → 이 기기 band_play_pr{날짜:{곡:초}}, 밴드면 20초마다·멈출 때 pr/{기기}/{날짜}/{곡}
+ {let n=0;const day=()=>{const d=new Date();return ''+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')};
+  const push=()=>{if(!band)return;const pr=LG('pr')||{},d=day(),v=pr[d]&&pr[d][SONG];if(v)fetch(RDB+band.code+'/pr/'+cid+'/'+d+'/'+SONG+'.json',{method:'PUT',body:String(v)}).catch(()=>{})};
+  setInterval(()=>{if(api.playerState!==1||document.hidden)return;const pr=LG('pr')||{},d=day();pr[d]=pr[d]||{};pr[d][SONG]=(pr[d][SONG]||0)+1;LSet('pr',pr);if(++n%20===0)push()},1000);
+  api.playerStateChanged.on(e=>{if(e.state!==1)push()});
+  // 연습 진도: ▶로 한 번이라도 지나간 마디 → band_play_cov{곡_파트:{n,h,b}} (악보함 막대)
+  const ck=SONG+'_'+PART;api.playedBeatChanged.on(bt=>{try{const i=(window.OI||(x=>x))(bt.voice.bar.masterBar.index),nb=window.ORD?window.NORIG:api.score.masterBars.length,cv=LG('cov')||{},c=cv[ck]||{b:''};let bs=(c.b||'').padEnd(nb,'0');if(bs[i]==='1')return;
+   bs=bs.slice(0,i)+'1'+bs.slice(i+1);cv[ck]={n:nb,b:bs,h:(bs.match(/1/g)||[]).length};LSet('cov',cv)}catch(x){}})}
+ const b0=q.get('b');
+ if(b0&&/^\d{4}$/.test(b0)&&!(band&&band.code===b0)){q.delete('b');history.replaceState(null,'','?'+q.toString());home({code:b0})}
+ else if(band){if(b0){q.delete('b');history.replaceState(null,'','?'+q.toString())}enter(band)}
+ else{const r0=q.get('r')||LG('room');if(r0&&/^\d{4}$/.test(r0))join(r0);else if(q.get('solo'))LSet('solo',1);else if(!LG('solo')){location.replace('band.html#/');return}}
+ barName();
+ // ── 원곡(유튜브) 맞춰 틀기: 악보 커서가 영상 시간을 따라감. 기준점(🎯)은 곡마다 이 기기에 저장(10/25 «대표 음원 하나 맞춰 틀어 놓고»)
+ const YT_ID=q.get('yt')||({butterfly:'1cMKPc3Yors'})[SONG],MARK=+(q.get('mark')||({butterfly:16,redsunset:7})[SONG]||1),OK='at_off_'+SONG;
+ $('mk').textContent=MARK;if(!YT_ID)$('ytb').style.display='none';let yp=null,off=null,sync=0;try{const v=localStorage.getItem(OK)??localStorage.getItem('at_off_'+q.get('s'));if(v!=null)off=+v}catch(e){}
+ const barMs=n=>{let t=0;const mb=api.score.masterBars,k=window.ORD?Math.max(0,window.ORD.indexOf(n-1)):n-1;for(let i=0;i<k;i++){const m=mb[i];t+=m.calculateDuration()*60000/960/(api.score.tempo)}return t}; // 앞 마디들 길이(반복 없는 첫 회)
+ const info=()=>$('yinfo').textContent=off==null?'원곡을 틀고, 기타가 들어오는 순간 🎯를 누르면 악보가 원곡에 맞춰져요':`맞춤 완료 (영상 ${off.toFixed(2)}초 = 1마디). 영상을 움직이면 악보가 따라가요`;
+ // 원곡 창을 닫으면 따라가기도 멈춤(닫아도 200ms마다 «영상 멈춤 → 악보 멈춤·자리 옮김»을 해서 합주 재생과 서로 잡아당겼음, 10/27)
+ function follow(){if(!yp||off==null||!yp.getCurrentTime||!$('yt').classList.contains('on'))return;const st=yp.getPlayerState(),want=(yp.getCurrentTime()-off)*1000;
+  {const r=yp.getPlaybackRate();if(api.playbackSpeed!==r)api.playbackSpeed=r} // 같은 값을 다시 넣으면 alphaTab이 소리를 다시 준비함(버벅임)
+  if(st===1){if(api.playerState!==1)api.play();if(want>=0&&Math.abs(api.timePosition-want)>90)api.timePosition=want}
+  else{if(api.playerState===1)api.pause();if(want>=0&&Math.abs(api.timePosition-want)>30)api.timePosition=want}}
+ $('ytb').onclick=()=>{const on=$('yt').classList.toggle('on');$('ytb').classList.toggle('on',on);
+  if(on&&!yp){mute=true;api.masterVolume=0;BL('mt','mute','소리');$('mt').classList.add('on');
+   const go=()=>{yp=new YT.Player('ytp',{videoId:YT_ID,playerVars:{playsinline:1,rel:0},events:{onReady:()=>{sync=setInterval(follow,200)}}})};
+   if(window.YT&&YT.Player)go();else{window.onYouTubeIframeAPIReady=go;const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';document.head.appendChild(sc)}}
+  if(!on&&yp){yp.pauseVideo()}info()};
+ $('tap').onclick=()=>{if(!yp||!yp.getCurrentTime)return;off=yp.getCurrentTime()-barMs(MARK)/1000;try{localStorage.setItem(OK,off)}catch(e){}info();follow()};
+ $('o1').onclick=()=>{if(off==null)return;off-=0.05;try{localStorage.setItem(OK,off)}catch(e){}info()};
+ $('o2').onclick=()=>{if(off==null)return;off+=0.05;try{localStorage.setItem(OK,off)}catch(e){}info()};
+}).catch(e=>{$('st').textContent='불러오기 실패'});
+</script><script>
+if(document.getElementById('fs'))document.getElementById('fs').onclick=()=>{const d=document;if(d.fullscreenElement||d.webkitFullscreenElement)(d.exitFullscreen||d.webkitExitFullscreen).call(d);
+ else{const e=d.documentElement,f=e.requestFullscreen||e.webkitRequestFullscreen;if(f)f.call(e);else document.getElementById('st').textContent=('사파리 공유 버튼 → 「홈 화면에 추가」로 열면 주소창 없이 꽉 찬 화면이 돼요')}};
+
+// ── 메뉴바 넣기/꺼내기(10/26 «당기면 내려오고 넣기 누르면 위로 싹, 세 번 터치하면 다시»): 손잡이를 끌거나, 악보를 세 번 톡톡톡
+(()=>{const B=document.getElementById('bar'),T=document.getElementById('tab'),bd=document.body;let bh=100;
+ const off=()=>{try{if(window.api){api.settings.player.scrollOffsetY=bd.classList.contains('bh')?-20:-(bh+10);api.updateSettings()}}catch(e){}};
+ const meas=()=>{bh=B.offsetHeight;document.documentElement.style.setProperty('--bh',bh+'px');document.documentElement.style.setProperty('--bt',(bd.classList.contains('bh')?0:bh)+'px');off()};
+ new ResizeObserver(meas).observe(B);
+ const set=h=>{if(h&&window.__x2Off)window.__x2Off();B.classList.toggle('hide',h);bd.classList.toggle('bh',h);try{localStorage.setItem('band_play_bh',h?'1':'')}catch(e){}meas()};
+ try{if(localStorage.getItem('band_play_bh'))set(true)}catch(e){}
+ document.getElementById('hideb').onclick=()=>set(true);
+ // 끌기(10/26 «당기면 아래로 여유 있게 나오고, 넣기 누르면 위로 싹»): 메뉴바가 손가락을 따라 내려오고/올라감, 놓을 때 반 넘게 움직였으면 끝까지
+ const H=()=>B.offsetHeight+12,follow=(el,open)=>{let y0=null,d=0;
+  el.addEventListener('pointerdown',e=>{y0=e.clientY;d=0;el.setPointerCapture(e.pointerId);B.style.transition='none';if(open){T.classList.add('drag');B.style.transform=`translateY(${-H()}px)`}});
+  el.addEventListener('pointermove',e=>{if(y0==null)return;d=e.clientY-y0;const h=H();B.style.transform=open?`translateY(${Math.min(0,d-h)}px)`:`translateY(${Math.min(0,d)}px)`});
+  const end=()=>{if(y0==null)return;y0=null;B.style.transition='';B.style.transform='';T.classList.remove('drag');const h=H();
+   if(open)set(!(Math.abs(d)<6||d>Math.min(60,h/3)));else if(d>30&&window.__x2Up&&window.__x2Up()){}else if(d<-Math.min(40,h/4)&&window.__x2Down&&window.__x2Down()){}else set(Math.abs(d)<6||d<-Math.min(40,h/4))};
+  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)};
+ follow(T,true);follow(document.getElementById('grip'),false);
+ // 화면 세 번 톡톡톡(0.6초 안, 손가락 거의 안 움직임): 메뉴바 꺼내기/넣기 — 악보가 터치를 먹어도 잡히게 capture 단계에서
+ let taps=[],pd=null;document.addEventListener('pointerdown',e=>{pd=[e.clientX,e.clientY]},true);
+ document.addEventListener('pointerup',e=>{if(B.contains(e.target)||T.contains(e.target)||e.target.closest('#home,#camBox,#yt'))return;
+  if(pd&&Math.hypot(e.clientX-pd[0],e.clientY-pd[1])>12){taps=[];return}
+  const n=performance.now();taps=taps.filter(t=>n-t<650);taps.push(n);if(taps.length>=3){taps=[];if(window.__x2Down&&window.__x2Down())return;set(!bd.classList.contains('bh'))}},true);
+ setInterval(()=>{if(window.api&&!window.__offset){window.__offset=1;off()}},500);
+})();
+</script><div id="camBox"><video id="vid" playsinline muted autoplay></video><b id="recT">● 0:00</b><button class="cb" id="flip" style="left:6px">🔄</button><button class="cb" id="camX" style="right:6px">✕</button></div>
+<script>
+// 📷 내 연주 녹화(10/25 «이 앱에 촬영 버튼») — 악보를 보면서 카메라(+마이크)로 찍고, 끝나면 💾 저장(공유 시트 → 사진 앱)
+(()=>{const $=id=>document.getElementById(id);let stream=null,rec=null,chunks=[],t0=0,tm=0,file=null,facing='user';
+ try{facing=localStorage.getItem('band_play_facing')?JSON.parse(localStorage.getItem('band_play_facing')):'user'}catch(e){}
+ const st=t=>{$('st').textContent=t};
+ async function cam(){if(stream)return true;
+  // 10/28 아이패드 앱 «AudioSession category is not compatible with audio capture»: 무음 스위치용 'playback'이면 마이크를 못 씀 → 카메라 켤 때만 재생+녹음, 끄면 되돌림
+  try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1920},height:{ideal:1080}},audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+  catch(e){try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:true})}catch(e2){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(x){}const nat=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()),n=(e2&&e2.name)||'';(window.__errs||[]).push('cam '+n+' '+(e2&&e2.message)+' md:'+!!navigator.mediaDevices+' sc:'+window.isSecureContext);
+   // 10/28 «아이패드 앱은 팝업 없이 "사파리 카메라 허용"이 떠» → 앱/브라우저·원인별로 안내
+   st(!navigator.mediaDevices?'카메라를 열 수 없는 화면이에요 ('+(window.isSecureContext?'장치 없음':'보안 연결 아님')+')':n==='NotAllowedError'?(nat?'카메라가 꺼져 있어요 — 아이패드 설정 → 위밴드 → 카메라·마이크 켜기':'카메라가 막혀 있어요 — 사파리 주소창 «가가» → 웹사이트 설정 → 카메라·마이크 허용'):n==='NotFoundError'?'카메라를 찾지 못했어요':'카메라 오류: '+n+' '+((e2&&e2.message)||''));return false}}
+  const v=$('vid');v.srcObject=stream;v.classList.toggle('mirror',facing==='user');$('camBox').style.display='block';try{await v.play()}catch(e){}return true}
+ function camOff(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}$('vid').srcObject=null;$('camBox').style.display='none'}
+ const type=()=>['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
+ async function start(){if(!(await cam()))return;if(!window.MediaRecorder){st('이 기기는 녹화를 지원하지 않아요');return}
+  const ty=type();chunks=[];rec=new MediaRecorder(stream,ty?{mimeType:ty,videoBitsPerSecond:6e6}:undefined);
+  rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  rec.onstop=()=>{const t=rec.mimeType||ty||'video/mp4',d=new Date(),q=new URLSearchParams(location.search),sel=$('pt').selectedOptions[0];
+   const nm=((q.get('s')||'합주')+'_'+(sel?sel.textContent.replace(/[^가-힣A-Za-z0-9]/g,''):'')).replace(/[\\/:*?"<>|\s]+/g,'_');
+   file=new File(chunks,`${nm}_${d.getMonth()+1}${String(d.getDate()).padStart(2,'0')}_${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.${/mp4/.test(t)?'mp4':'webm'}`,{type:t.split(';')[0]});
+   rec=null;BL('rec','save','저장');$('rec').classList.remove('on');$('rec').id='rec';$('rec').dataset.save='1';st('녹화 끝! 💾 저장을 누르면 사진 앱에 넣을 수 있어요')};
+  rec.start(1000);t0=Date.now();BL('rec','stop','녹화 끝');$('rec').classList.add('on');$('recT').style.display='block';
+  clearInterval(tm);tm=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);$('recT').textContent=`● ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`},500)}
+ function stop(){if(rec&&rec.state!=='inactive')rec.stop();clearInterval(tm);$('recT').style.display='none'}
+ async function save(){if(!file)return;try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:file.name});done();return}}catch(e){if(e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.appendChild(a);a.click();a.remove();done()}
+ function done(){file=null;delete $('rec').dataset.save;BL('rec','rec','녹화');st('')}
+ $('recT').style.display='none';
+ $('rec').onclick=()=>{if($('rec').dataset.save)return save();rec?stop():start()};
+ $('camX').onclick=()=>{if(rec){st('녹화 중엔 끌 수 없어요');return}camOff()};
+ $('flip').onclick=async()=>{if(rec){st('녹화 중엔 바꿀 수 없어요');return}facing=facing==='user'?'environment':'user';try{localStorage.setItem('band_play_facing',JSON.stringify(facing))}catch(e){}camOff();await cam()};
+})();
+// 폰 가로 도구 막대(10/27): 낮은 화면에선 빠르기·소리·일정·원곡·녹화를 ⋯ 메뉴 안으로 옮김(버튼은 그대로라 기능 같음), 화면이 바뀌면 제자리로
+{const mq=matchMedia('(max-height:500px)'),mp=document.getElementById('mp'),mb=document.getElementById('more');
+ const items=['.tempo','#mt','#cm','#zmg','#tp','#arb','#ex','#mr','#ytb','#rec'].map(q=>document.querySelector(q)).filter(Boolean),home=items.map(e=>{const m=document.createComment('');e.before(m);return m});
+ const bar=document.getElementById('bar'),put=()=>{if(mq.matches&&!bar.classList.contains('x2'))items.forEach(e=>mp.appendChild(e));else{items.forEach((e,i)=>home[i].after(e));mp.classList.remove('on')}};
+ // 폰 가로 3단계(10/27 «내리기로 2줄, 올리기로 1줄, 더 올리면 악보만+내리기 조금, 화면 세 번 = 1줄»): 2줄 ⇄ 1줄 ⇄ 악보만
+ const x2=v=>{bar.classList.toggle('x2',v);put()};
+ window.__x2Down=()=>{if(mq.matches&&bar.classList.contains('x2')){x2(false);return true}return false}; // 2줄 → 1줄
+ window.__x2Up=()=>{if(mq.matches&&!bar.classList.contains('x2')&&!document.body.classList.contains('bh')){x2(true);return true}return false}; // 1줄 → 2줄
+ window.__x2Off=()=>{if(bar.classList.contains('x2'))x2(false)};
+ {const hb=document.getElementById('hideb'),o=hb.onclick;hb.onclick=e=>{if(!window.__x2Down())o&&o(e)}}
+ put();(mq.addEventListener?mq.addEventListener('change',put):mq.addListener(put));
+ mb.onclick=e=>{e.stopPropagation();window.__x2Up()};
+ document.addEventListener('click',e=>{if(mp.classList.contains('on')&&!mp.contains(e.target)&&e.target!==mb){mp.classList.remove('on');mb.classList.remove('on')}},true)}
+// 새 버전 자동 적용(10/27 «폰이 시작하면 아이패드만 까딱» — 오래 열어 둔 아이패드가 옛 코드로 돌던 것으로 보임):
+//  돌아올 때·1분마다 서버의 at.html 버전을 보고, 다르면 연주 중이 아닐 때 새로고침
+const ATVER='20261214a';
+// 화면 아래 손잡이 옆에 버전을 작게(기기마다 새 버전인지 눈으로 확인)
+{const f=document.getElementById('foot');if(f){const v=document.createElement('small');v.id='ver';v.textContent='v'+ATVER.slice(4);v.style.cssText='position:absolute;right:4px;font:600 10px ui-monospace,monospace;color:#55555a';f.appendChild(v)}}
+{const chk=()=>{if(window.api&&api.playerState===1)return;fetch('at.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const ATVER='([^']+)'/);
+  if(m&&m[1]!==ATVER&&!(window.api&&api.playerState===1)){const u=new URL(location.href);if(u.searchParams.get('_v')===m[1])return;u.searchParams.set('_v',m[1]);location.replace(u)}}).catch(()=>{})};
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});setInterval(chk,60000)}
+</script></body></html>

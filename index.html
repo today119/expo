@@ -94,7 +94,7 @@ function li(arr){return '<ul>'+arr.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>
 let detI=-1;
 function openDet(i){const a=APPS[i];detI=i;$('dt').textContent=a.icon+' '+a.name;
  $('dv').innerHTML=a.video?`<video src="${BASE+a.video}" autoplay muted loop playsinline></video>`:`<div class="noVid">${a.icon}</div>`;
- $('ds').innerHTML=`<div class="box"><h3>어떤 앱인가요</h3>${li([a.desc])}</div>`+(a.use?`<div class="box"><h3>수업에서 이렇게 썼어요</h3>${li(a.use)}</div>`:'')+(a.vibe?`<div class="box"><h3>바이브코딩으로 이렇게 만들었어요</h3>${li(a.vibe)}</div>`:'')+
+ $('ds').innerHTML=`<div class="box"><h3>어떤 앱인가요</h3>${li([a.desc])}</div>`+(a.use?`<div class="box"><h3>${a.cat==='앱스토어 앱'?'이렇게 쓰고 있어요':'수업에서 이렇게 썼어요'}</h3>${li(a.use)}</div>`:'')+(a.vibe?`<div class="box"><h3>바이브코딩으로 이렇게 만들었어요</h3>${li(a.vibe)}</div>`:'')+
   `<div class="act">${a.noTry?`<div class="go" style="background:#1E2A5A;box-shadow:none;text-align:center;font-size:2.4vh">📱 휴대폰 카메라로 QR을 찍으면<br>앱스토어에서 바로 받을 수 있어요</div>`:`<button class="go" id="dgo">👆 직접 해 보기${a.path.includes('/demo/')?' (체험판)':''}</button>`}<div class="qr">${a.qr}${a.noTry?'앱스토어':'내 폰으로'}</div></div>`;
  if($('dgo'))$('dgo').onclick=()=>openApp(detI);
  $('det').classList.add('on');}

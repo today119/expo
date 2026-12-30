@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>브라우저 확인</title>
+<style>body{font:28px sans-serif;padding:30px;background:#fff;color:#111}b{color:#1E2A5A}.ok{color:#16a34a}.no{color:#dc2626}</style></head><body>
+<h2>브라우저 확인</h2><div id="o"></div>
+<script>
+var c=function(n,f){var r;try{r=!!f()}catch(e){r=false}return '<div>'+n+': <span class="'+(r?'ok">됨':'no">안 됨')+'</span></div>'};
+var css=function(p){try{return CSS.supports(p)}catch(e){return false}};
+var m=navigator.userAgent.match(/Chrom(e|ium)\/(\d+)/);
+document.getElementById('o').innerHTML='<div><b>크롬 버전</b>: '+(m?m[2]:'모름')+'</div><div><b>화면 크기</b>: '+innerWidth+' × '+innerHeight+' (배율 '+devicePixelRatio+')</div><div style="font-size:18px;color:#555;margin:10px 0">'+navigator.userAgent+'</div>'
++c('Array.at',function(){return [1].at(-1)===1})+c('structuredClone',function(){return typeof structuredClone=='function'})+c('Object.hasOwn',function(){return Object.hasOwn({a:1},'a')})
++c('CSS :has()',function(){return css('selector(:has(a))')})+c('CSS @layer/color-mix',function(){return css('color: color-mix(in srgb, red, blue)')})+c('CSS oklch',function(){return css('color: oklch(50% 0.1 200)')});
+</script></body></html>
